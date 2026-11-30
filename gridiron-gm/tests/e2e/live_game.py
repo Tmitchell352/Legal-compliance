@@ -39,9 +39,10 @@ with sync_playwright() as p:
     act('.lvctl [data-act="close"]',600);print('after:',pg.inner_text('.top small'))
     # call every play mode, then close mid-game
     act('[data-act="pregame"]',400);act('#sheet [data-act="kick"][data-v="all"]',1500)
-    for i in range(80):
+    for i in range(240):
         pg.wait_for_timeout(250)
-        if pg.query_selector('#lvDec .dec'):break
+        if pg.query_selector('#lvDec [data-act="dec"][data-v="deep"]'):break
+        if pg.query_selector('#lvDec .dec'):act('#lvDec [data-act="dec"]',300)  # defensive call / 4th down / PAT
     pg.evaluate("document.querySelector('#lvDec').scrollIntoView()");shot('call')
     act('#lvDec [data-act="dec"][data-v="deep"]',2500);act('#sheet .bar [data-act="close"]',800)
     print('after close mid-game:',pg.inner_text('.top small'),'|',pg.inner_text('#toast'))
