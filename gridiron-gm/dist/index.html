@@ -1045,7 +1045,7 @@ function unitFor(tid,kind){const d=depth(tid);const pk=(a,i)=>(a&&a[i])||null;
 function mount(host,g){stop();B.g=g;B.prevPlayPos=null;B.clock=0;B.q=[];B.sc=null;B.lastPlay=null;B.parts=[];B.flashes=[];B.flagP=null;B.glow=null;B.shake=0;
   B.wx=g.wx||'Clear';const hn=hashN(g.gid);B.night=!!g.po||hn%3===0||B.wx==='Snow';
   B.col=[S.teams[g.h].col,S.teams[g.a].col];B.uni=uniforms(g);B.ribbon=(S.teams[g.h].city+' '+S.teams[g.h].name).toUpperCase();B.ribbonCol=null;
-  host.innerHTML='';const cv=document.createElement('canvas');cv.setAttribute('role','img');cv.setAttribute('aria-label','Animated field view of the live game');host.appendChild(cv);B.cv=cv;B.cx=cv.getContext('2d');
+  host.innerHTML='';const cv=document.createElement('canvas');cv.addEventListener('pointerdown',pickAt);cv.setAttribute('role','img');cv.setAttribute('aria-label','Animated field view of the live game');host.appendChild(cv);B.cv=cv;B.cx=cv.getContext('2d');
   // crowd on the far stands: world points (x, row) with team-heavy colours
   B.crowd=[];const pal=[B.col[0],B.col[0],B.col[0],'#f2f2f2',shade(B.col[0],-.4),'#2a2f3a',B.col[1]];
   for(let x=-34;x<=134;x+=.62)for(let r=0;r<14;r++){if(Math.random()<.12)continue;B.crowd.push({x:x+rnd(-.25,.25),r:r+rnd(0,.4),c:pal[(Math.random()*pal.length)|0],ph:rnd(0,6.28),sp:rnd(5,9)})}
@@ -1091,8 +1091,8 @@ function defForm(X0,dir,bz,dc,off){const o={};const at=(r,a,z)=>o[r]=[X0+dir*a,c
 
 // assign roles / numbers to each side for the possession
 function cast(pos,special){const g=B.g;for(const side of [0,1]){const tid=side===0?g.h:g.a,kind=side===pos?'off':'def';const unit=unitFor(tid,kind),roles=kind==='off'?OFFR:DEFR;
-  B.act[side].forEach((a,i)=>{const p=unit[i];a.role=roles[i];a.pid=p?p.id:-1;a.name=sn(p);a.num=p&&p.num!=null?p.num:(10+((tid*7+i*13)%80));a.down=null;a.jump=null})}
-  if(special){const d=depth(pos===0?g.h:g.a),k=special==='P'?d.P&&d.P[0]:d.K&&d.K[0];const a=B.act[pos].find(x=>x.role==='RB');if(a&&k){a.pid=k.id;a.name=sn(k);a.num=k.num??3}}}
+  B.act[side].forEach((a,i)=>{const p=unit[i];a.role=roles[i];a.pid=p?p.id:-1;a.name=sn(p);a.full=p?p.name:'';a.pos=p?p.pos:(kind==='off'?'OL':'DL');a.num=p&&p.num!=null?p.num:(10+((tid*7+i*13)%80));a.down=null;a.jump=null})}
+  if(special){const d=depth(pos===0?g.h:g.a),k=special==='P'?d.P&&d.P[0]:d.K&&d.K[0];const a=B.act[pos].find(x=>x.role==='RB');if(a&&k){a.pid=k.id;a.name=sn(k);a.full=k.name;a.pos=special;a.num=k.num??3}}}
 const R_=(side,role)=>B.act[side].find(a=>a.role===role);
 const byPid=pid=>{for(const s of B.act)for(const a of s)if(a.pid===pid)return a;return null};
 const byName=(txt,side)=>{if(!txt)return null;const L=side==null?[...B.act[0],...B.act[1]]:B.act[side];let best=null;for(const a of L)if(a.name&&txt.includes(a.name)&&(!best||a.name.length>best.name.length))best=a;return best};
@@ -1358,12 +1358,13 @@ function draw(dtR){resize();const c=B.cx,W=B.W,H=B.H;c.setTransform(B.dpr,0,0,B.
   // ball carrier: a team-coloured ring on the turf
   if(carrier){const q=P(carrier.x,0,carrier.z),rr=q[2]*1.05;c.strokeStyle=B.col[carrier.side];c.lineWidth=Math.max(2,q[2]*.18);c.beginPath();c.ellipse(q[0],q[1],rr,rr*.34,0,0,6.283);c.stroke();c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=Math.max(1,q[2]*.07);c.stroke()}
   for(const a of all)drawPlayer(a,st);
+  {const paused=LV&&LV.paused,place=[];if(B.sel&&performance.now()>B.sel.until)B.sel=null;if(B.sel)tag(B.sel.a,true,place);
+   if(carrier&&carrier.name&&!(B.sel&&B.sel.a===carrier))tag(carrier,false,place);
+   if(paused&&!B.rp)for(const a of [...all].reverse())if(a.name&&a!==carrier&&!(B.sel&&B.sel.a===a))tag(a,false,place)}
   // ball in the air: a short fading trail behind it
   if(bl&&!bl.held&&bl.h>.3&&csc){c.lineCap='round';for(let k=1;k<=6;k++){const b=ballAt(csc,st-k*.035),b2=ballAt(csc,st-(k-1)*.035);const p1=P(b.x,b.h+.15,b.z),p2=P(b2.x,b2.h+.15,b2.z);if(p1[3]<NEAR||p2[3]<NEAR)continue;c.strokeStyle=`rgba(255,255,255,${.5-k*.07})`;c.lineWidth=Math.max(1,p2[2]*.22*(1-k/8));c.beginPath();c.moveTo(p1[0],p1[1]);c.lineTo(p2[0],p2[1]);c.stroke()}}
   if(bl&&C(bl.x,bl.h,bl.z)[2]>NEAR)drawBall(bl);
   // ball carrier name tag
-  if(carrier&&carrier.name){const hd=P(carrier.x,4,carrier.z);if(hd[3]>NEAR){const fs=Math.max(10,Math.min(14,hd[2]*.55));c.font=`700 ${fs}px Inter,sans-serif`;const tx=`#${carrier.num} ${carrier.name}`,tw=c.measureText(tx).width+12;
-    c.fillStyle='rgba(8,12,18,.82)';c.beginPath();if(c.roundRect)c.roundRect(hd[0]-tw/2,hd[1]-fs-6,tw,fs+8,6);else c.rect(hd[0]-tw/2,hd[1]-fs-6,tw,fs+8);c.fill();c.fillStyle=B.col[carrier.side];c.fillRect(hd[0]-tw/2,hd[1]+1,tw,2);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(tx,hd[0],hd[1]-fs/2-1)}}
   if(B.flagP&&!B.rp){const f=B.flagP,u=Math.min(1,f.t/.5);const q=P(f.x,(1-u)*3+u*.05+4*u*(1-u),f.z);c.fillStyle='#ffd21a';c.save();c.translate(q[0],q[1]);c.rotate(f.t*12*(1-u));c.fillRect(-q[2]*.3,-q[2]*.2,q[2]*.6,q[2]*.4);c.restore()}
   // weather
   if(B.wxP.length){c.save();for(const p of B.wxP){if(B.wx==='Snow'){p.y+=dtR*.06*p.s;p.x+=dtR*(.02+Math.sin(tnow+p.s*9)*.01);c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.arc(p.x*W,p.y*H,1.1+p.s,0,6.283);c.fill()}
@@ -1376,35 +1377,69 @@ function draw(dtR){resize();const c=B.cx,W=B.W,H=B.H;c.setTransform(B.dpr,0,0,B.
   if(B.rp){c.fillStyle='rgba(20,30,45,.12)';c.fillRect(0,0,W,H);c.fillStyle='rgba(0,0,0,.85)';c.fillRect(0,0,W,H*.06);c.fillRect(0,H*.94,W,H*.06)}
   const vg=c.createRadialGradient(W/2,H*.55,H*.35,W/2,H*.55,W*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,night||B.rp?'rgba(0,0,0,.5)':'rgba(0,0,0,.25)');c.fillStyle=vg;c.fillRect(0,0,W,H)}
 
+// ---- who's who: build and gear by position, and per-player looks from the player id ----
+// w/h = body width/height multipliers; mask = facemask cage bars; extras are drawn in drawPlayer.
+const GEAR={QB:{w:1,h:1,mask:2,band:1,towel:1},RB:{w:1.02,h:.97,mask:2,glove:1,towel:1},WR:{w:.9,h:1.04,mask:2,glove:1,sleeve:1,towel:1},
+  TE:{w:1.12,h:1.04,mask:3,glove:1},OL:{w:1.38,h:1.04,mask:3,tape:1,sleeve:1},DL:{w:1.32,h:1.03,mask:3,tape:1,roll:1},
+  LB:{w:1.14,h:1,mask:3,glove:1,roll:1},CB:{w:.9,h:.98,mask:2,glove:1,sleeve:1},S:{w:.95,h:1,mask:2,glove:1},K:{w:.86,h:.94,mask:1,kshoe:1},P:{w:.88,h:.97,mask:1,kshoe:1}};
+const SKIN=['#f2cba8','#dba67f','#b98059','#8d5b3a','#62402a','#4a2f1f'];
+const looks=a=>{const h=hashN('p'+a.pid+a.num);return {skin:SKIN[h%SKIN.length],visor:(h>>3)%4===0?((h>>5)%2?'rgba(20,20,30,.85)':'rgba(255,190,40,.8)'):null,sleeveC:(h>>7)%3,cleat:(h>>9)%3}};
+function pickAt(ev){const r=B.cv.getBoundingClientRect(),mx=ev.clientX-r.left,my=ev.clientY-r.top;let best=null,bd=40;
+  for(const a of [...B.act[0],...B.act[1]]){if(!a.role||!a.name)continue;const q=P(a.x,1.2,a.z);if(q[3]<NEAR)continue;const d=Math.hypot(q[0]-mx,q[1]-my);if(d<bd){bd=d;best=a}}
+  B.sel=best?{a:best,until:performance.now()+3500}:null}
+// name label above a player: number in team colour, name, position
+// name label: number chip in team colour + name (+ position when big). `place` lists rects already drawn so labels
+// never overlap; a label tries above the helmet, then below the feet, and is skipped if both spots are taken.
+function tag(a,big,place){const c=B.cx;const top=P(a.x,4.1,a.z),foot=P(a.x,-.35,a.z);if(top[3]<NEAR)return;const fs=big?13:10;c.font=`700 ${fs}px Inter,sans-serif`;
+  const last=a.name.split(' ').slice(1).join(' ')||a.name;const label=big?`${a.full||a.name}  ·  ${a.pos||''}`:last;
+  const nw=c.measureText(String(a.num)).width+8,tw=c.measureText(label).width+10,W=nw+tw,Hh=fs+8;
+  const spots=[[top[0]-W/2,top[1]-Hh],[foot[0]-W/2,foot[1]+2]];let x,y;
+  for(const [sx,sy] of spots){const r=[sx-2,sy-2,W+4,Hh+4];if(sy<B.H*.17||sy+Hh>B.H-2)continue;if(!place||!place.some(q=>r[0]<q[0]+q[2]&&q[0]<r[0]+r[2]&&r[1]<q[1]+q[3]&&q[1]<r[1]+r[3])){x=sx;y=sy;if(place)place.push(r);break}}
+  if(x==null){if(!big)return;[x,y]=spots[0]}
+  c.fillStyle=B.col[a.side];c.beginPath();if(c.roundRect)c.roundRect(x,y,nw+4,Hh,[5,0,0,5]);else c.rect(x,y,nw+4,Hh);c.fill();
+  c.fillStyle='rgba(8,12,18,.86)';c.beginPath();if(c.roundRect)c.roundRect(x+nw,y,tw,Hh,[0,5,5,0]);else c.rect(x+nw,y,tw,Hh);c.fill();
+  c.textBaseline='middle';c.textAlign='center';c.fillStyle='#fff';c.fillText(String(a.num),x+nw/2+2,y+Hh/2);c.textAlign='left';c.fillText(label,x+nw+5,y+Hh/2)}
 // Cartoon player: big helmet, shoulder pads, swinging arms and legs, dark outline so every figure reads at a glance.
 function rr(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h)}
-function drawPlayer(a,st){const c=B.cx,u=B.uni[a.side];const ft=P(a.x,0,a.z),hd=P(a.x,2.9,a.z);const h=ft[1]-hd[1];const w=Math.max(3.5,ft[2]*1.2);if(ft[0]<-60||ft[0]>B.W+60||h<=2)return;
+function drawPlayer(a,st){const c=B.cx,u=B.uni[a.side],G=GEAR[a.pos]||GEAR.LB,L=looks(a);const ft=P(a.x,0,a.z),hd=P(a.x,2.9*G.h,a.z);const h=ft[1]-hd[1];const w0=Math.max(3.5,ft[2]*1.2),w=w0*G.w;if(ft[0]<-60||ft[0]>B.W+60||h<=2)return;
   const f2=P(a.x+a.face,0,a.z);const face=f2[0]>=ft[0]?1:-1;
   let fall=0;if(a.down!=null&&st>=a.down)fall=Math.min(1,(st-a.down)/.22);
   let jy=0;if(a.jump!=null&&st>=a.jump)jy=Math.abs(Math.sin((st-a.jump)*7))*h*.25;
-  const ol=Math.max(1,w*.07),ink='rgba(10,14,20,.85)';
+  const ol=Math.max(1,w0*.07),ink='rgba(10,14,20,.85)';const team=B.col[a.side];
+  const sleeveCol=L.sleeveC===0?'#15181d':L.sleeveC===1?'#f4f4f0':team;const gloveCol=G.glove?(a.side===0?team:'#f4f4f0'):G.tape?'#f4f4f0':L.skin;
   c.save();c.translate(ft[0],ft[1]-jy);if(fall)c.rotate(face*1.45*fall*fall);c.lineWidth=ol;c.strokeStyle=ink;c.lineJoin='round';
-  const sw=fall?0:Math.sin(a.step),leg=sw*w*.2,arm=-sw*w*.22;
-  // legs and cleats
-  for(const [dx,o] of [[-1,leg],[1,-leg]]){rr(c,dx*w*.06-w*.15+o,-h*.44,w*.3,h*.42,w*.1);c.fillStyle=u.pant;c.fill();c.stroke();rr(c,dx*w*.06-w*.17+o+face*w*.03,-h*.06,w*.36,h*.07,w*.05);c.fillStyle='#15181d';c.fill()}
-  // back arm, torso with shoulder pads, front arm
-  const armP=s=>{rr(c,s*w*.36-w*.1+arm*s,-h*.74,w*.2,h*.3,w*.1);c.fillStyle=u.jer;c.fill();c.stroke();c.beginPath();c.arc(s*w*.36+arm*s,-h*.44,w*.11,0,6.283);c.fillStyle='#8a6a52';c.fill()};
+  const sw=fall?0:Math.sin(a.step),leg=sw*w0*.2,arm=-sw*w0*.22;
+  // legs, socks and cleats (kickers wear one white kicking shoe)
+  [[-1,leg],[1,-leg]].forEach(([dx,o],k)=>{rr(c,dx*w*.07-w*.14+o,-h*.44,w*.28,h*.42,w*.1);c.fillStyle=u.pant;c.fill();c.stroke();c.fillStyle=u.trim===u.pant?'#15181d':u.trim;c.fillRect(dx*w*.07-w*.14+o,-h*.16,w*.28,h*.06);
+    rr(c,dx*w*.07-w*.16+o+face*w0*.03,-h*.06,w*.34,h*.07,w*.05);c.fillStyle=G.kshoe&&k===1?'#f4f4f0':['#15181d','#f4f4f0',team][L.cleat];c.fill();c.stroke()});
+  // towel tucked at the waist
+  if(G.towel){c.fillStyle='#f4f4f0';c.fillRect(face*w*.12-w*.06,-h*.45,w*.12,h*.14)}
+  // arms: jersey sleeve, forearm (skin or compression sleeve), hand (skin, glove or tape), QB play-call wristband
+  const armP=sd=>{const ax=sd*w*.38+arm*sd;rr(c,ax-w0*.1,-h*.74,w0*.2,h*.16,w0*.1);c.fillStyle=u.jer;c.fill();c.stroke();
+    rr(c,ax-w0*.085,-h*.6,w0*.17,h*.16,w0*.08);c.fillStyle=G.sleeve?sleeveCol:L.skin;c.fill();c.stroke();
+    if(G.band&&sd===face){c.fillStyle='#f4f4f0';c.fillRect(ax-w0*.09,-h*.5,w0*.18,h*.05)}
+    c.beginPath();c.arc(ax,-h*.42,w0*.11,0,6.283);c.fillStyle=gloveCol;c.fill();c.stroke()};
   armP(-face);
-  c.beginPath();c.moveTo(-w*.52,-h*.74);c.quadraticCurveTo(-w*.55,-h*.86,-w*.32,-h*.86);c.lineTo(w*.32,-h*.86);c.quadraticCurveTo(w*.55,-h*.86,w*.52,-h*.74);c.lineTo(w*.36,-h*.42);c.lineTo(-w*.36,-h*.42);c.closePath();c.fillStyle=u.jer;c.fill();c.stroke();
+  // torso with shoulder pads (linemen are wider), neck roll for some defenders
+  c.beginPath();c.moveTo(-w*.52,-h*.74);c.quadraticCurveTo(-w*.56,-h*.87,-w*.32,-h*.87);c.lineTo(w*.32,-h*.87);c.quadraticCurveTo(w*.56,-h*.87,w*.52,-h*.74);c.lineTo(w*.36,-h*.42);c.lineTo(-w*.36,-h*.42);c.closePath();c.fillStyle=u.jer;c.fill();c.stroke();
   c.fillStyle=u.trim;c.fillRect(-w*.36,-h*.49,w*.72,h*.04);
-  if(w>8){c.fillStyle=u.num;c.font=`900 ${Math.round(h*.22)}px "Barlow Condensed",Inter,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(a.num),0,-h*.63)}
+  if(w0>7){c.fillStyle=u.num;c.font=`900 ${Math.round(h*.23)}px "Barlow Condensed",Inter,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=Math.max(1,w0*.06);c.strokeStyle=u.num==='#fff'||u.num==='#ffffff'?'rgba(0,0,0,.35)':'rgba(255,255,255,.6)';c.strokeText(String(a.num),0,-h*.63);c.fillText(String(a.num),0,-h*.63);c.lineWidth=ol;c.strokeStyle=ink}
+  if(G.roll){rr(c,-w0*.3,-h*.9,w0*.6,h*.05,w0*.05);c.fillStyle='#2a2f38';c.fill()}
   armP(face);
-  // helmet: shell, stripe, ear hole, facemask on the facing side
-  const hr=w*.36,hy=-h*.86-hr*.78;c.beginPath();c.arc(0,hy,hr,0,6.283);c.fillStyle=u.hel;c.fill();c.stroke();
+  // helmet: shell, stripe, ear hole, cage by position (kickers one bar, linemen a full cage), optional tinted visor
+  const hr=w0*.36,hy=-h*.87-hr*.78;c.beginPath();c.arc(0,hy,hr,0,6.283);c.fillStyle=u.hel;c.fill();c.stroke();
   c.fillStyle='rgba(255,255,255,.75)';c.fillRect(-hr*.12-face*hr*.15,hy-hr,hr*.24,hr*.95);
   c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.arc(-face*hr*.15,hy+hr*.1,hr*.16,0,6.283);c.fill();
-  c.strokeStyle='#d9dee4';c.lineWidth=Math.max(1,w*.07);c.beginPath();c.moveTo(face*hr*.55,hy-hr*.15);c.lineTo(face*hr*1.18,hy-hr*.05);c.lineTo(face*hr*1.1,hy+hr*.55);c.lineTo(face*hr*.45,hy+hr*.62);c.stroke();
+  c.fillStyle=L.skin;c.beginPath();c.arc(face*hr*.62,hy+hr*.2,hr*.36,0,6.283);c.fill();
+  if(L.visor&&G.mask<3){c.fillStyle=L.visor;c.beginPath();c.ellipse(face*hr*.8,hy-hr*.05,hr*.22,hr*.3,0,0,6.283);c.fill()}
+  c.strokeStyle='#d9dee4';c.lineWidth=Math.max(1,w0*.07);c.beginPath();c.moveTo(face*hr*.55,hy-hr*.15);c.lineTo(face*hr*1.18,hy-hr*.05);c.lineTo(face*hr*1.1,hy+hr*.55);c.lineTo(face*hr*.45,hy+hr*.62);
+  if(G.mask>=2){c.moveTo(face*hr*.5,hy+hr*.25);c.lineTo(face*hr*1.15,hy+hr*.25)}if(G.mask>=3){c.moveTo(face*hr*.85,hy-hr*.1);c.lineTo(face*hr*.8,hy+hr*.6)}c.stroke();
   c.restore()}
 function drawBall(b){if(!b)return;const c=B.cx,q=P(b.x,b.h+.15,b.z);const s=Math.max(2.2,q[2]*.32);c.save();c.translate(q[0],q[1]);if(b.spin!=null)c.rotate(-.5+b.spin*1);c.fillStyle='#7b3a12';c.beginPath();c.ellipse(0,0,s,s*.62,0,0,6.283);c.fill();c.strokeStyle='#fff';c.lineWidth=Math.max(.8,s*.15);c.beginPath();c.moveTo(-s*.4,0);c.lineTo(s*.4,0);c.stroke();c.restore()}
 
 // ---- instant replay ----
 // Every play scene keeps a snapshot of its actors' tracks, so it can be re-run later from another camera.
-const ACTF=['tr','down','jump','role','num','pid','name'];
+const ACTF=['tr','down','jump','role','num','pid','name','full','pos'];
 const snapActors=()=>[...B.act[0],...B.act[1]].map(a=>[a,...ACTF.map(k=>a[k])]);
 const applySnap=sn=>{for(const r of sn){const a=r[0];ACTF.forEach((k,i)=>a[k]=r[i+1])}};
 function replay(angle,sc,cb){sc=sc||B.lastPlay;if(!sc||!sc.snap||B.rp)return 0;
