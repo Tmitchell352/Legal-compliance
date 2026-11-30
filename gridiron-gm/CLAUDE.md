@@ -10,9 +10,11 @@ Deep dives: `docs/ARCHITECTURE.md` (systems, data model, state machine) · `docs
 
 ```
 src/engine.js     All game logic. No DOM. Runs in Node (for tests) and the browser.
-src/ui.html       Markup, CSS and all UI code. Contains the placeholder /*ENGINE*/.
-build.py          Inlines engine.js into ui.html → dist/index.html
-dist/index.html   The shippable single file (~200 KB). Currently published as a claude.ai artifact.
+src/ui.html       Markup, CSS and all UI code. Contains the placeholders /*ENGINE*/ and /*LIVE*/.
+src/broadcast.js  Live-game renderer (BC): canvas sideline camera, 22 animated players, crowd, weather, effects.
+src/live.js       Live-game viewer: stadium audio (SND), TV score bug, commentary, play-call cards, timeouts.
+build.py          Inlines engine.js + broadcast.js + live.js into ui.html → dist/index.html
+dist/index.html   The shippable single file (~260 KB). Currently published as a claude.ai artifact.
 tests/*.js        Node sim tests (calibration, stress, profiling, storylines)
 tests/e2e/*.py    Playwright click-through tests against dist/index.html
 docs/             Architecture and roadmap
@@ -28,9 +30,12 @@ node tests/stress_autoplay.js          # 6 leagues x 10 seasons of auto-play; pr
 node tests/profile_phases.js           # ms per phase per season (watch free agency)
 node tests/stories_sample.js           # storyline counts + top 15
 node tests/offers_and_late_game.js     # AI trade offers, kneels/onside/timeouts frequency
+node tests/defense_calls.js            # defensive play calls shift opponent sacks/cmp%/ypc; user timeouts accepted
 pip install playwright && playwright install chromium
 python3 tests/e2e/full_season_flow.py  # each e2e prints `errs [...]` — must be []
 python3 tests/e2e/live_game.py
+python3 tests/e2e/broadcast.py         # canvas renders, defensive calls, timeouts, pause
+# Using a preinstalled Chromium instead of `playwright install`: PW_CHROMIUM=/path/to/chrome python3 tests/e2e/...
 ```
 
 Definition of done for any change: build, `node tests/sim_calibration.js` still in range, `node tests/stress_autoplay.js`
@@ -50,6 +55,15 @@ never prints STUCK, every e2e script ends with `errs []`.
   `'decide'`. `finish()` writes results, stats, money and rivalries. It must run exactly once per game.
 - **Weekly flow** — `playWeek(live?)` sims all of the week's games; with `{mode}` it returns the user's game as a live
   stepper and the UI calls `finishLive()` when it ends, which runs `postWeek()` (POTW, deadline, Pro Bowl, AI offers, storylines).
+- **Live broadcast** — `liveOpen` mounts `BC` (broadcast.js) on a canvas. Each log entry becomes a *scene*
+  (`BC.play(e, prev)` → waypoint tracks for 22 players + the ball). `startPlay()` schedules `reveal()` at the
+  scene's result time (score bug, text, crowd, banner) and the next `tickLive()` when it ends. All of this runs on
+  `BC.clock`, which only advances while unpaused and is multiplied by the speed setting — use `BC.after(sec, fn)`,
+  not `setTimeout`, for anything tied to the game. Log `pos`/`yl` are the state *after* the play; a few entries
+  (pick-six, punt-return TD, blocked-punt TD, successful onside) are logged after possession flips — `build()` handles them.
+- **Coached games** — `ctl.mode`: `watch`, `4th` (4th downs + PATs) or `all` (also every offensive play call and, on
+  defense, `dcall`: base / blitz / box / dime). The defensive call is stored on the log entry as `dc`. `G.timeout()`
+  spends a user timeout (caps the next play's runoff at 7 s).
 - **UI** — `V.<view>()` functions return HTML strings; `render()` puts `shell(V[view]())` into `#app`.
   Clicks are delegated: any element with `data-act="x" data-v="y"` calls `A.x(y)`. Sheets (player, team, box score,
   live game) use `openSheet(title, html)`.
@@ -69,5 +83,8 @@ never prints STUCK, every e2e script ends with `errs []`.
   `render()` has a try/catch fallback; don't remove it, it's what stops a "Loading league…" freeze.
 - Player-facing text and values from state are escaped with `esc()` before going into HTML strings.
 - Randomness is `Math.random` (no seed). Tests compare averages, not exact values. A seedable RNG is on the roadmap.
+- Live audio is synthesized (WebAudio, no files). `SND.on` persists in localStorage `ggm-snd`. The crowd is the home
+  crowd: it cheers home success and groans at away success, whichever team the user coaches.
+- `window.__BC` exposes the broadcast state for Playwright (scene kind, clock, player positions).
 - Browser constraints of the current host (claude.ai artifact): no service workers, no downloads, no `alert`,
   CDN-only external scripts. If you move to self-hosting or Capacitor, these go away (see ROADMAP).

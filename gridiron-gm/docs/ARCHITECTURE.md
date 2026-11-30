@@ -84,7 +84,9 @@ team's `strat.pass`. Key formulas (search these strings to tune):
 - Injuries: `.0024 * cfg.inj` per involved player per play, types in `INJ`, length cut by health budget.
 - Win probability (`wpHome`): margin + field-position value + rating prior scaled by time left, logistic.
 - Decisions: when `ctl.mode` is `4th` or `all` and the user's team has the ball, `step()` returns `'decide'` and
-  sets `need` (`4th` / `pat` / `call`). `choose(x)` then `step()` resumes. `setMode('watch')` hands control back to AI.
+  sets `need` (`4th` / `pat` / `call`); in `all` mode it also asks on defense (`dcall`, downs 1–3). Defensive calls:
+  blitz = sack +.075, cmp +.03 (+.07 deep), more YAC breakaways, run −.35 adv; box = run −1.1 adv, cmp +.045;
+  dime = cmp −.06 (−.12 deep), INT +.012, run +1.4 adv. `timeout()` lets the user spend a timeout. `choose(x)` then `step()` resumes. `setMode('watch')` hands control back to AI.
 
 Calibration today (`tests/sim_calibration.js`): ~20.3 pts, 224 pass yds, 119 rush yds, 1.5 TO, 63 plays, 4.5 penalties per team-game.
 
@@ -159,8 +161,20 @@ tank, comeback (injury ≥ 6 weeks, in `heal`), cinderella, final rematch, farew
   fa, finances, strategy, owner, settings, coach, drafthist, retired, stories, prospects, races, potwl, injuries,
   upcoming, compare, ach, autoplay, trade, block.
 - Sheets: playerSheet (+ godForm), retiredSheet, teamSheet, boxSheet, recapSheet, pregame, live viewer.
-- Live viewer: `liveOpen` → `tickLive` (timer, steps the engine when it runs out of log) → `frame` (scorebug, `moveField`
-  CSS-transform animation, `banner`, commentary `comm`, WP chart, drive tracker, tabs) → `showDecision` → `endLive`
-  (calls `finishLive`). Closing mid-game calls `simOutLive` so the week never stays half-played.
+- Live viewer (`src/live.js`): `liveOpen` → `tickLive` (steps the engine when it runs out of log) → `startPlay`
+  (`BC.play` builds the scene) → `reveal` at the scene's result time (TV score bug, `banner`, commentary `comm`,
+  lower-third stat graphic, crowd reaction, WP chart + momentum, drive tracker, tabs) → `showDecision` (play-call
+  cards: 4th down, PAT, offense call, defense call) → `endLive` (calls `finishLive`). Closing mid-game calls
+  `simOutLive` so the week never stays half-played.
+- Broadcast renderer (`src/broadcast.js`): sideline camera projection `P(x,y,z)` (tune `CAM` + `setCam`), far stands
+  with an animated crowd that bounces with `hype`, ribbon board, light towers at night, end zones/midfield logo,
+  TV line of scrimmage + first-down line, red-zone tint, goalposts, players drawn far→near (home in colour, away in
+  white), ball with shadow, penalty flag, weather particles (rain/snow/wind), confetti + fireworks on touchdowns,
+  screen shake on hits. Scenes: scrimmage (run, scramble, pass/inc/int, sack, strip-sack, kneel, penalty), kicks
+  (FG/PAT/blocked), kickoff (touchback/return/onside/fumble), punt (fair catch/return/touchback/block), TD
+  celebration, and pauses (start intro, timeouts, injuries, quarter/half/final).
+- Audio (`SND` in live.js): looping crowd bed whose level follows game tension, cheers/groans/"ooh", air horn on
+  home TDs, organ riff and "DE-FENSE" chant on big downs, whistle, hit thuds, kicks, ball whoosh. `buzz()` vibrates on
+  devices that support it.
 - `busy(fn)` shows a spinner for long actions. `toast()` for feedback. `save()` debounced 250 ms.
 - Storage: IndexedDB db `gridiron-gm`, store `kv`, key `gridiron-gm-v2`; 4 s timeout then localStorage.

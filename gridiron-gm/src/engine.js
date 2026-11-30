@@ -121,7 +121,7 @@ function makeGame(g,wantLog,ctl){
   const str=T.map(t=>(t.rt.pass*.6+t.rt.run*.4)*.5+(t.rt.prs*.35+t.rt.cov*.4+t.rt.rdef*.25)*.5),prior=(str[0]-str[1])*.6;
   const ps={};const L=p=>ps[p.id]||(ps[p.id]={p,...emptySt()});const sp=[],injs=[];
   const log=[];let pos=R()<.5?0:1;const first=pos;let q=1,clock=900,yl=25,down=1,togo=10;
-  let started=false,done=false,finished=false,guard=0,pat=null,choice=null,need=null,goFlag=false;
+  let started=false,done=false,finished=false,guard=0,pat=null,choice=null,need=null,goFlag=false,dc=null,toStop=false;
   const ab=i=>S.teams[T[i].tid].abv;
   const sn=p=>p.name.split(' ')[0][0]+'. '+p.name.split(' ').slice(1).join(' ');
   const mm=()=>{const c=Math.max(0,clock);return Math.floor(c/60)+':'+String(c%60).padStart(2,'0')};
@@ -129,8 +129,8 @@ function makeGame(g,wantLog,ctl){
     const m=(T[0].sc-T[1].sc)+(pos===0?1:-1)*((yl/100)*4.6-.6)+(prior+1.5*(g.neutral?0:1))*(tl/3600);const sd=13.5*Math.sqrt(tl/3600)+.8;return 1/(1+Math.exp(-1.7*m/sd))};
   const DK=['pc','pa','py','ptd','pi','ra','ry','rtd','rc','rey','retd','tk','sk','in','fgm','fga','kry','pry'];const snap={};
   const deltas=()=>{const d=[];for(const id in ps){const s=ps[id],o=snap[id]||(snap[id]={});for(const k of DK){const v=s[k]||0,ov=o[k]||0;if(v!==ov){d.push([+id,k,v-ov]);o[k]=v}}}return d};
-  const say=(t,big,k,y)=>{if(wantLog)log.push({q,c:mm(),pos,yl,down,togo,t,b:big?1:0,k:k||'',y:y??null,s:[T[0].sc,T[1].sc],tos:[T[0].tos,T[1].tos],wp:Math.round(wpHome()*1000)/1000,d:deltas()})};
-  const tick=n=>{n=Math.max(0,Math.round(n));const d=T[1-pos];if(n>12&&d.tos>0&&((q>=4&&clock<210&&d.sc<T[pos].sc)||(q===2&&clock<75&&d.sc<=T[pos].sc+7&&R()<.5))){d.tos--;n=6;say('Timeout, '+S.teams[d.tid].abv+' ('+d.tos+' left)',0,'to')}clock-=n;T[pos].top+=n};
+  const say=(t,big,k,y)=>{if(wantLog)log.push({q,c:mm(),pos,yl,down,togo,t,b:big?1:0,k:k||'',y:y??null,s:[T[0].sc,T[1].sc],tos:[T[0].tos,T[1].tos],wp:Math.round(wpHome()*1000)/1000,d:deltas(),...(dc?{dc}:{})})};
+  const tick=n=>{n=Math.max(0,Math.round(n));if(toStop&&n>7){n=7;toStop=false}const d=T[1-pos];if(n>12&&d.tos>0&&((q>=4&&clock<210&&d.sc<T[pos].sc)||(q===2&&clock<75&&d.sc<=T[pos].sc+7&&R()<.5))){d.tos--;n=6;say('Timeout, '+S.teams[d.tid].abv+' ('+d.tos+' left)',0,'to')}clock-=n;T[pos].top+=n};
   const hurt=(p,side)=>{if(!p||p.inj||R()>.0024*cfg().inj)return;const it=wpick(INJ,INJ.map(x=>x[3]));const hf=1-budF(S.teams[T[side].tid],'health')*.4;
     const gm=Math.max(1,Math.round((it[1]+R()*(it[2]-it[1]))*hf));p.inj={t:it[0],g:gm+1,n:gm};injs.push(p);
     const pl=T[side].dp[p.pos],i=pl.indexOf(p);if(i>=0&&pl.length>1){pl.splice(i,1);pl.push(p)}{const o=T[side].rt,n=teamRt(T[side].dp);for(const k in n)o[k]=n[k]+(o[k]-teamRt0[side][k]);teamRt0[side]=n}say(p.pos+' '+sn(p)+' is down and being looked at ('+it[0]+')',0,'inj')};
@@ -176,32 +176,34 @@ function makeGame(g,wantLog,ctl){
   const lead=()=>T[pos].sc-T[1-pos].sc;const late=()=>q>=4&&clock<330;
   const RUNW=['up the middle','off right tackle','off left tackle','around the right end','around the left end','behind the left guard','on a draw','on a stretch play'];
   const run=()=>{const o=T[pos],d=T[1-pos];const rb=R()<.66?o.dp.RB[0]:R()<.75?(o.dp.RB[1]||o.dp.RB[0]):o.dp.QB[0];
-    const adv=(o.rt.rbk-d.rt.rdef)/9+(rb.r.elu+rb.r.str-120)/45;
-    let y=Math.round(gauss(4.3+adv*.5,3.5));if(R()<.03+(rb.r.spd-60)/1200)y+=Math.round(Math.abs(gauss(10,14)));y=Math.max(y,-5);y=Math.min(y,100-yl);
+    const adv=(o.rt.rbk-d.rt.rdef)/9+(rb.r.elu+rb.r.str-120)/45+(dc==='box'?-1.1:dc==='blitz'?-.35:dc==='dime'?1.4:0);
+    let y=Math.round(gauss(4.3+adv*.5,3.5));if(R()<.03+(rb.r.spd-60)/1200+(dc==='blitz'?.025:dc==='box'?.012:0))y+=Math.round(Math.abs(gauss(10,14)));y=Math.max(y,-5);y=Math.min(y,100-yl);
     const s=L(rb);s.ra++;s.ry+=y;o.ry+=y;tick(late()&&lead()<0?20:gauss(37,4));
     if(R()<.01+W8.fum){const f=pickA(d.dp.LB.slice(0,3));L(f).tk++;L(f).ff++;o.to++;say(sn(rb)+' FUMBLES — '+sn(f)+' punches it out and '+S.teams[d.tid].abv+' recovers!',1,'fum');turn(100-(yl+Math.max(0,y)));return}
     let t=null;if(yl+y<100)t=tackle(d,'run');else s.rtd++;advance(y,sn(rb)+' '+(rb.pos==='QB'?'keeps it':'runs')+' '+pickA(RUNW),'run',n=>sn(rb)+' '+n+'-yd run');hurt(rb,T.indexOf(o));hurt(t,T.indexOf(d))};
   const pass=(force)=>{const o=T[pos],d=T[1-pos],qb=o.dp.QB[0],sq=L(qb),oi=T.indexOf(o),di=1-oi;
-    if(R()<.052+(d.rt.prs-o.rt.pb)/420+(force==='deep'?.015:0)){const y=-Math.round(clamp(gauss(7,2),2,13));const dl=wpick(d.dp.DL.slice(0,4),d.dp.DL.slice(0,4).map(p=>p.r.prs));L(dl).sk++;L(dl).tk++;tick(35);o.py+=y;
+    if(R()<.052+(d.rt.prs-o.rt.pb)/420+(force==='deep'?.015:0)+(dc==='blitz'?.075:dc==='dime'?-.02:0)){const y=-Math.round(clamp(gauss(7,2),2,13));const dl=wpick(d.dp.DL.slice(0,4),d.dp.DL.slice(0,4).map(p=>p.r.prs));L(dl).sk++;L(dl).tk++;tick(35);o.py+=y;
       if(R()<.12){L(dl).ff++;o.to++;say(sn(dl)+' strip-sacks '+sn(qb)+' — FUMBLE, '+S.teams[d.tid].abv+' ball!',1,'fum');turn(100-(yl+y));return}advance(y,sn(qb)+' is SACKED by '+sn(dl),'sack');hurt(qb,oi);return}
-    if(!force&&R()<.045+(qb.r.spd-60)/700){let y=Math.round(clamp(gauss(5+(qb.r.spd-60)/8,5),-2,60));y=Math.min(y,100-yl);sq.ra++;sq.ry+=y;o.ry+=y;tick(gauss(33,4));if(yl+y>=100)sq.rtd++;else tackle(d,'run');advance(y,sn(qb)+' escapes the pocket and scrambles','run',n=>sn(qb)+' '+n+'-yd run');return}
+    if(!force&&R()<.045+(qb.r.spd-60)/700+(dc==='blitz'?.02:0)){let y=Math.round(clamp(gauss(5+(qb.r.spd-60)/8,5),-2,60));y=Math.min(y,100-yl);sq.ra++;sq.ry+=y;o.ry+=y;tick(gauss(33,4));if(yl+y>=100)sq.rtd++;else tackle(d,'run');advance(y,sn(qb)+' escapes the pocket and scrambles','run',n=>sn(qb)+' '+n+'-yd run');return}
     const rc=[...o.dp.WR.slice(0,3),o.dp.TE[0],o.dp.RB[0]],rec=wpick(rc,rc.map((p,i)=>[3.2,2.3,1.5,1.8,force==='deep'?.3:1.3][i]*p.ovr/60));
     const deep=force==='deep'?true:force==='short'?false:R()<.17,air=deep?Math.round(gauss(24,7)):0;
-    let cp=.695-W8.cp-(deep?W8.deep:0)+(qb.r.tha-65)/320+(rec.r.rte+rec.r.hnd-130)/520-(d.rt.cov-60)/240-(deep?.24:0);cp=clamp(cp,.3,.76);
+    let cp=.695-W8.cp-(deep?W8.deep:0)+(qb.r.tha-65)/320+(rec.r.rte+rec.r.hnd-130)/520-(d.rt.cov-60)/240-(deep?.24:0)+(dc==='blitz'?(deep?.07:.03):dc==='box'?.045:dc==='dime'?(deep?-.12:-.06):0);cp=clamp(cp,.25,.8);
     sq.pa++;const sr=L(rec);sr.tg++;const how=deep?pickA(['deep to','downfield to','up the sideline to','launches it for']):pickA(['short to','over the middle to','on a slant to','in the flat to','underneath to','on a quick out to']);
-    if(R()<.022+(d.rt.cov-qb.r.tha)/1600+(deep?.016:0)){const db=wpick([...d.dp.CB.slice(0,3),...d.dp.S.slice(0,2)],[3,2,1,2,2]);L(db).in++;sq.pi++;o.to++;tick(15);
+    if(R()<.022+(d.rt.cov-qb.r.tha)/1600+(deep?.016:0)+(dc==='dime'?.012:dc==='blitz'?.004:0)){const db=wpick([...d.dp.CB.slice(0,3),...d.dp.S.slice(0,2)],[3,2,1,2,2]);L(db).in++;sq.pi++;o.to++;tick(15);
       const spot=100-clamp(yl+(deep?air:8),1,99);if(R()<.04){pos=1-pos;yl=100;say(sn(qb)+' throws '+how.replace(/ to$| for$/,'')+'… INTERCEPTED by '+sn(db)+' and he takes it back for six!',1,'int');td(sn(db)+' INT return');return}
       say(sn(qb)+' throws '+how+' '+sn(rec)+' — INTERCEPTED by '+sn(db)+'!',1,'int');turn(spot+Math.round(Math.abs(gauss(0,10))));return}
     if(R()<cp){let y=deep?air+Math.round(Math.abs(gauss(0,6))):Math.round(Math.abs(gauss(rec.pos==='RB'?5.5:8.6,5)));
-      if(!deep&&R()<.06+(rec.r.spd-70)/400)y+=Math.round(Math.abs(gauss(12,12)));y=Math.min(y,100-yl);
+      if(!deep&&R()<.06+(rec.r.spd-70)/400+(dc==='blitz'?.07:dc==='dime'?-.03:0))y+=Math.round(Math.abs(gauss(12,12)));y=Math.min(y,100-yl);
       sq.pc++;sq.py+=y;sr.rc++;sr.rey+=y;o.py+=y;tick(late()&&lead()<0?12:gauss(34,5));
       let t=null;if(yl+y>=100){sq.ptd++;sr.retd++}else t=tackle(d,'pass');advance(y,sn(qb)+' '+how+' '+sn(rec)+', caught','pass',n=>sn(qb)+' '+n+'-yd pass to '+sn(rec));hurt(rec,oi);hurt(t,di)}
     else{o.pl++;tick(6);down++;say(sn(qb)+' '+how+' '+sn(rec)+' — '+pickA(['incomplete','falls incomplete','broken up','overthrown','dropped!']),0,'inc');if(down>4){say('Turnover on downs',1,'downs');turn(100-yl)}}};
   const userOff=()=>ctl&&ctl.mode!=='watch'&&T[pos].tid===ctl.user;
+  const userDef=()=>ctl&&ctl.mode==='all'&&T[1-pos].tid===ctl.user;
   const play=()=>{const df=lead(),dist=100-yl+17,st=T[pos].st;
     if(q>=4&&df>0&&down<4&&clock<=120&&T[1-pos].tos===0&&clock<=(4-down)*40||(q>=4&&df>0&&clock<=40&&down<4)){const qb=T[pos].dp.QB[0];L(qb).ra++;L(qb).ry--;T[pos].pl++;yl=Math.max(1,yl-1);down++;togo++;clock-=Math.min(clock,42);say(sn(qb)+' takes a knee',0,'kneel');return}
     if(!userOff()&&(q===2||q>=4)&&clock<=10&&dist<=56&&(q===2||(df>=-3&&df<=0)))return fg();
     let call=null;
+    if(userDef()&&down<4){if(!choice){need={type:'dcall',opts:['base','blitz','box','dime']};return 'decide'}dc=['base','blitz','box','dime'].includes(choice)?choice:null;choice=null;need=null}
     if(userOff()){
       if(down===4&&!goFlag){if(!choice){need={type:'4th',dist,fgPct:fgPct(),opts:dist<=62?['go','punt','fg']:['go','punt']};return 'decide'}const c=choice;choice=null;need=null;if(c==='punt')return punt();if(c==='fg')return fg();goFlag=true}
       if(ctl.mode==='all'){if(!choice){need={type:'call',opts:['run','short','deep','auto']};return 'decide'}call=choice;choice=null;need=null}
@@ -220,7 +222,7 @@ function makeGame(g,wantLog,ctl){
     if(clock<=0){if(q<4){if(q===2)say('Halftime: '+ab(1)+' '+T[1].sc+', '+ab(0)+' '+T[0].sc,1,'half');q++;clock=900;if(q===3){T[0].tos=T[1].tos=3;kickoff(1-first)}else say('End of Q'+(q-1)+'. Teams switch sides',0,'period');return 'ok'}
       if(T[0].sc!==T[1].sc||(q>=5&&!g.po)){done=true;say('Final'+(q>=5?' in overtime':''),1,'final');return 'done'}
       q++;clock=600;say('We are headed to overtime!',1,'period');kickoff(R()<.5?0:1);return 'ok'}
-    const r=play();if(r==='decide')return 'decide';
+    const r=play();if(r==='decide')return 'decide';dc=null;
     if(q>=5&&T[0].sc!==T[1].sc&&!pat){done=true;say('That ends it in overtime! Final',1,'final');return 'done'}
     return 'ok'};
   const finish=()=>{if(finished)return log;finished=true;
@@ -242,8 +244,9 @@ function makeGame(g,wantLog,ctl){
   if(!g.po){const ch=coachOf(g.h),ca=coachOf(g.a);if(ch){if(g.hs>g.as)ch.w++;else if(g.hs<g.as)ch.l++}if(ca){if(g.as>g.hs)ca.w++;else if(g.as<g.hs)ca.l++}}
   rivalryNote(g);
   return log};
-  const ctx=()=>({q,clock:mm(),secs:clock,pos,posTid:T[pos].tid,yl,down,togo,sc:[T[0].sc,T[1].sc],tos:[T[0].tos,T[1].tos],dist:100-yl+17,fgPct:fgPct(),need,done,wp:wpHome()});
-  return {step,finish,log,choose:c=>{choice=c},ctx,ctl,setMode:m=>{if(ctl)ctl.mode=m}};
+  const ctx=()=>({ut:ctl?(T[0].tid===ctl.user?0:T[1].tid===ctl.user?1:-1):-1,q,clock:mm(),secs:clock,pos,posTid:T[pos].tid,yl,down,togo,sc:[T[0].sc,T[1].sc],tos:[T[0].tos,T[1].tos],dist:100-yl+17,fgPct:fgPct(),need,done,wp:wpHome()});
+  const timeout=()=>{const i=ctl?(T[0].tid===ctl.user?0:T[1].tid===ctl.user?1:-1):-1;if(i<0||done||!started||T[i].tos<=0||clock<=0)return false;T[i].tos--;toStop=true;say('Timeout, '+S.teams[T[i].tid].abv+' ('+T[i].tos+' left)',0,'to');return true};
+  return {step,finish,log,choose:c=>{choice=c},ctx,ctl,timeout,setMode:m=>{if(ctl)ctl.mode=m}};
 }
 function simGame(g,wantLog){const G=makeGame(g,wantLog,null);while(G.step()!=='done');return G.finish()}
 

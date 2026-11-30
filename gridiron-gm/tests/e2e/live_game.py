@@ -5,7 +5,7 @@ SHOTS=ROOT/'tests'/'screens'
 SHOTS.mkdir(exist_ok=True)
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
-    b=p.chromium.launch()
+    import os;b=p.chromium.launch(executable_path=os.environ.get("PW_CHROMIUM") or None)
     pg=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e.stack)[:400]))
     pg.route('**/fonts.googleapis.com/**',lambda r:r.abort())
