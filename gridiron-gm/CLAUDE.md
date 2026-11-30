@@ -64,6 +64,9 @@ never prints STUCK, every e2e script ends with `errs []`.
 - **Coached games** — `ctl.mode`: `watch`, `4th` (4th downs + PATs) or `all` (also every offensive play call and, on
   defense, `dcall`: base / blitz / box / dime). AI defenses pick their own call each snap (`aiDcall`: down, distance, score, coach `def`, team `strat.agg`). The call is stored on the log entry as `dc`. `G.timeout()`
   spends a user timeout (caps the next play's runoff at 7 s).
+- **Motion rules** (`settleMotion` in broadcast.js) — no teleporting: the pre-snap jog stretches so nobody moves faster
+  than 7.5 yd/s, a reset bigger than 11 yd or a possession change becomes a camera cut (fade), and everyone except the
+  ball carrier is capped at 10.2 yd/s during the play. Build scenes freely; this pass runs after `build()`.
 - **Instant replay** — every play scene snapshots its actors' tracks (`sc.snap`). After a big play `afterPlay()` →
   `replayFor()` picks an angle (`ez` end-zone cam, `sky` cam behind the play, `tight` low field cam) and `BC.replay()`
   re-runs the scene in slow motion from a free camera (near-plane clipped `poly`/`line`), then restores the live scene

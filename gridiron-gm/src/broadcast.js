@@ -33,7 +33,7 @@ function unitFor(tid,kind){const d=depth(tid);const pk=(a,i)=>(a&&a[i])||null;
   if(kind==='off')return [pk(d.QB,0),pk(d.RB,0),pk(d.WR,0),pk(d.WR,1),pk(d.WR,2),pk(d.TE,0),pk(d.OL,0),pk(d.OL,1),pk(d.OL,2),pk(d.OL,3),pk(d.OL,4)];
   return [pk(d.DL,0),pk(d.DL,1),pk(d.DL,2),pk(d.DL,3),pk(d.LB,0),pk(d.LB,1),pk(d.LB,2),pk(d.CB,0),pk(d.CB,1),pk(d.S,0),pk(d.S,1)]}
 
-function mount(host,g){stop();B.g=g;B.clock=0;B.q=[];B.sc=null;B.lastPlay=null;B.parts=[];B.flashes=[];B.flagP=null;B.glow=null;B.shake=0;
+function mount(host,g){stop();B.g=g;B.prevPlayPos=null;B.clock=0;B.q=[];B.sc=null;B.lastPlay=null;B.parts=[];B.flashes=[];B.flagP=null;B.glow=null;B.shake=0;
   B.wx=g.wx||'Clear';const hn=hashN(g.gid);B.night=!!g.po||hn%3===0||B.wx==='Snow';
   B.col=[S.teams[g.h].col,S.teams[g.a].col];B.uni=uniforms(g);B.ribbon=(S.teams[g.h].city+' '+S.teams[g.h].name).toUpperCase();B.ribbonCol=null;
   host.innerHTML='';const cv=document.createElement('canvas');cv.setAttribute('role','img');cv.setAttribute('aria-label','Animated field view of the live game');host.appendChild(cv);B.cv=cv;B.cx=cv.getContext('2d');
@@ -90,7 +90,7 @@ const byName=(txt,side)=>{if(!txt)return null;const L=side==null?[...B.act[0],..
 const deltaPid=(e,k)=>{for(const d of e.d||[])if(d[1]===k&&d[2]>0)return d[0];return null};
 
 // ---- scene construction ----
-function newScene(e,dur){return {e,t0:B.clock,dur,tRes:dur*.8,ev:[],ball:[],cam:null,zoom:1}}
+function newScene(e,dur){return {e,t0:B.clock,dur,tRes:dur*.8,ev:[],ball:[],cam:null,zoom:1.14}}
 function ev(sc,t,fn){sc.ev.push({t,fn,done:false})}
 function jogTo(a,t0,t1,x,z){const [cx,cz]=[a.x,a.z];a.tr=[[0,cx,cz],[t0,cx,cz],[t1,x,z,1]];a.down=null;a.jump=null}
 function setForm(sc,form,tA,tB){for(const s of B.act)for(const a of s){const f=form[a.side]&&form[a.side][a.role];if(f)jogTo(a,tA,tB,f[0],f[1]);else jogTo(a,tA,tB,a.x,a.z)}}
@@ -105,7 +105,7 @@ function build(e,prev){const g=B.g,k=e.k||'';
   let startYl=(prev&&prev.pos===pos&&prev.q!==undefined)?prev.yl:(e.y!=null&&['run','pass','sack','saf'].includes(k)?e.yl-e.y:e.yl);
   if(prev&&['pat','td'].includes(prev.k)&&!['ko','ret','onside'].includes(k))startYl=e.yl-(e.y||0);
   const X0=Xof(startYl,pos);const bz=Math.max(HASH[0],Math.min(HASH[1],B.ballZ));
-  const t=e.t||'';const fast=LV&&LV.speed>=4;const tA=0,tB=fast?.25:.7,tS=tB+(fast?.1:.3);B._tS=tS;
+  const t=e.t||'';const fast=LV&&LV.speed>=4;const tA=0,tB=fast?.25:.7,tS=tB+(fast?.1:.3);B._tS=tS;B._tB=tB;
   const kickoffK=k==='ko'||k==='onside'||(k==='ret'&&/kick/i.test(t))||(k==='fum'&&/kickoff/i.test(t));
   // non-play entries
   if(['start','half','final','period'].includes(k)){const sc=newScene(e,k==='start'?3.2:2.6);sc.tRes=k==='start'?.2:.4;
@@ -266,7 +266,7 @@ function update(dt,dtR){B.camX+=(B.camT-B.camX)*(1-Math.exp(-dtR*3.2));B.zoom+=(
   if(B.glow){B.glow.t+=dtR;if(B.glow.t>3)B.glow=null}if(B.flagP)B.flagP.t+=dt;
   for(const p of B.parts){p.life-=dtR;p.x+=p.vx*dtR;p.y+=p.vy*dtR;if(p.k==='fw'){p.vy+=60*dtR;p.vx*=.985}else{p.r+=p.vr*dtR;p.vx+=Math.sin(p.y/30)*4*dtR}}B.parts=B.parts.filter(p=>p.life>0&&p.y<B.H+20);
   for(const f of B.flashes)f.t-=dtR;B.flashes=B.flashes.filter(f=>f.t>-.12);
-  const sc=curSc();if(sc){const t=sceneT();for(const s of B.act)for(const a of s){const [x,z]=posAt(a,t);const dx=x-a.x;if(Math.abs(dx)>.001)a.face=dx>0?1:-1;a.step+=Math.hypot(dx,z-a.z)*1.6;a.x=x;a.z=z}
+  const sc=curSc();if(sc){const t=sceneT();for(const s of B.act)for(const a of s){const [x,z]=posAt(a,t);const dx=x-a.x;if(Math.abs(dx)>.012)a.face=dx>0?1:-1;a.step+=Math.hypot(dx,z-a.z)*1.6;a.x=x;a.z=z}
     const b=ballAt(sc,t);B.ballP=b;
     if(B.rp){const k=1-Math.exp(-dtR*4*Math.max(.3,B.rp.rate));B.rc.x+=(b.x-B.rc.x)*k;B.rc.z+=(b.z-B.rc.z)*k}
     else{const ct=sc.cam&&sc.cam(t);B.camT=ct!=null?ct:b.x;B.zoomT=sc.zoom||.95}}
@@ -342,8 +342,19 @@ function draw(dtR){resize();const c=B.cx,W=B.W,H=B.H;c.setTransform(B.dpr,0,0,B.
   for(const a of all){const q=P(a.x,0,a.z);c.fillStyle='rgba(0,0,0,.28)';c.beginPath();c.ellipse(q[0]+q[2]*.15,q[1],q[2]*.55,q[2]*.18,0,0,6.283);c.fill()}
   if(bl&&bl.h>.4){const q=P(bl.x,0,bl.z);if(q[3]>NEAR){c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(q[0],q[1],q[2]*.3,q[2]*.1,0,0,6.283);c.fill()}}
   if(!live||x0<-10)post(-10);if(!live||x1>110)post(110);
+  const csc=curSc(),carrier=bl&&bl.held&&csc&&st>(csc.tS||0)?bl.held:null;
+  // replay telestrator: the ball's path drawn on the turf
+  if(B.rp&&csc){const pts=[];for(let t=Math.max(B.rp.from,(csc.tS||0));t<=st;t+=.06){const b=ballAt(csc,t);pts.push(C(b.x,.03,b.z))}
+    if(pts.length>1){c.strokeStyle='#ffd23f';c.lineWidth=4;c.lineJoin='round';c.setLineDash([]);c.globalAlpha=.9;c.beginPath();let on=false;for(const v of pts){if(v[2]<NEAR){on=false;continue}const q=Sc(v);on?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);on=true}c.stroke();c.globalAlpha=1}}
+  // ball carrier: a team-coloured ring on the turf
+  if(carrier){const q=P(carrier.x,0,carrier.z),rr=q[2]*1.05;c.strokeStyle=B.col[carrier.side];c.lineWidth=Math.max(2,q[2]*.18);c.beginPath();c.ellipse(q[0],q[1],rr,rr*.34,0,0,6.283);c.stroke();c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=Math.max(1,q[2]*.07);c.stroke()}
   for(const a of all)drawPlayer(a,st);
+  // ball in the air: a short fading trail behind it
+  if(bl&&!bl.held&&bl.h>.3&&csc){c.lineCap='round';for(let k=1;k<=6;k++){const b=ballAt(csc,st-k*.035),b2=ballAt(csc,st-(k-1)*.035);const p1=P(b.x,b.h+.15,b.z),p2=P(b2.x,b2.h+.15,b2.z);if(p1[3]<NEAR||p2[3]<NEAR)continue;c.strokeStyle=`rgba(255,255,255,${.5-k*.07})`;c.lineWidth=Math.max(1,p2[2]*.22*(1-k/8));c.beginPath();c.moveTo(p1[0],p1[1]);c.lineTo(p2[0],p2[1]);c.stroke()}}
   if(bl&&C(bl.x,bl.h,bl.z)[2]>NEAR)drawBall(bl);
+  // ball carrier name tag
+  if(carrier&&carrier.name){const hd=P(carrier.x,4,carrier.z);if(hd[3]>NEAR){const fs=Math.max(10,Math.min(14,hd[2]*.55));c.font=`700 ${fs}px Inter,sans-serif`;const tx=`#${carrier.num} ${carrier.name}`,tw=c.measureText(tx).width+12;
+    c.fillStyle='rgba(8,12,18,.82)';c.beginPath();if(c.roundRect)c.roundRect(hd[0]-tw/2,hd[1]-fs-6,tw,fs+8,6);else c.rect(hd[0]-tw/2,hd[1]-fs-6,tw,fs+8);c.fill();c.fillStyle=B.col[carrier.side];c.fillRect(hd[0]-tw/2,hd[1]+1,tw,2);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(tx,hd[0],hd[1]-fs/2-1)}}
   if(B.flagP&&!B.rp){const f=B.flagP,u=Math.min(1,f.t/.5);const q=P(f.x,(1-u)*3+u*.05+4*u*(1-u),f.z);c.fillStyle='#ffd21a';c.save();c.translate(q[0],q[1]);c.rotate(f.t*12*(1-u));c.fillRect(-q[2]*.3,-q[2]*.2,q[2]*.6,q[2]*.4);c.restore()}
   // weather
   if(B.wxP.length){c.save();for(const p of B.wxP){if(B.wx==='Snow'){p.y+=dtR*.06*p.s;p.x+=dtR*(.02+Math.sin(tnow+p.s*9)*.01);c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.arc(p.x*W,p.y*H,1.1+p.s,0,6.283);c.fill()}
@@ -352,23 +363,33 @@ function draw(dtR){resize();const c=B.cx,W=B.W,H=B.H;c.setTransform(B.dpr,0,0,B.
     if(p.y>1.02){p.y=-.02;p.x=Math.random()}if(p.x>1.05)p.x=-.05}c.restore()}
   for(const p of B.parts){c.globalAlpha=Math.max(0,Math.min(1,p.life));c.fillStyle=p.c;if(p.k==='cf'){c.save();c.translate(p.x,p.y);c.rotate(p.r);c.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);c.restore()}else{c.beginPath();c.arc(p.x,p.y,2,0,6.283);c.fill()}}c.globalAlpha=1;
   // replay look: slight desaturating wash and film-style letterbox
+  if(!B.rp&&B.sc&&B.sc.cut){const ct=B.clock-B.sc.t0;if(ct<.38){c.fillStyle=`rgba(5,9,13,${1-ct/.38})`;c.fillRect(0,0,W,H)}}
   if(B.rp){c.fillStyle='rgba(20,30,45,.12)';c.fillRect(0,0,W,H);c.fillStyle='rgba(0,0,0,.85)';c.fillRect(0,0,W,H*.06);c.fillRect(0,H*.94,W,H*.06)}
   const vg=c.createRadialGradient(W/2,H*.55,H*.35,W/2,H*.55,W*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,night||B.rp?'rgba(0,0,0,.5)':'rgba(0,0,0,.25)');c.fillStyle=vg;c.fillRect(0,0,W,H)}
 
-function drawPlayer(a,st){const c=B.cx,u=B.uni[a.side];const ft=P(a.x,0,a.z),hd=P(a.x,2.4,a.z);let h=ft[1]-hd[1];const w=Math.max(3,ft[2]*.8);if(ft[0]<-60||ft[0]>B.W+60||h<=0)return;
-  // facing in screen space, so facemasks point the right way from any camera
+// Cartoon player: big helmet, shoulder pads, swinging arms and legs, dark outline so every figure reads at a glance.
+function rr(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h)}
+function drawPlayer(a,st){const c=B.cx,u=B.uni[a.side];const ft=P(a.x,0,a.z),hd=P(a.x,2.9,a.z);const h=ft[1]-hd[1];const w=Math.max(3.5,ft[2]*1.2);if(ft[0]<-60||ft[0]>B.W+60||h<=2)return;
   const f2=P(a.x+a.face,0,a.z);const face=f2[0]>=ft[0]?1:-1;
-  const down=a.down!=null&&st>=a.down;let jy=0;if(a.jump!=null&&st>=a.jump)jy=Math.abs(Math.sin((st-a.jump)*7))*h*.28;
-  c.save();c.translate(ft[0],ft[1]-jy);
-  if(down){c.rotate(face*1.35);}
-  const leg=Math.sin(a.step)*w*.22;
-  c.fillStyle=u.pant;c.fillRect(-w*.34+leg,-h*.46,w*.3,h*.46);c.fillRect(w*.04-leg,-h*.46,w*.3,h*.46);
-  c.fillStyle='#111';c.fillRect(-w*.36+leg,-h*.06,w*.34,h*.06);c.fillRect(w*.02-leg,-h*.06,w*.34,h*.06);
-  c.fillStyle=u.jer;c.beginPath();c.moveTo(-w*.5,-h*.82);c.lineTo(w*.5,-h*.82);c.lineTo(w*.4,-h*.44);c.lineTo(-w*.4,-h*.44);c.closePath();c.fill();
-  c.fillStyle=u.trim;c.fillRect(-w*.5,-h*.82,w,h*.05);
-  if(w>9){c.fillStyle=u.num;c.font=`800 ${Math.round(h*.24)}px "Barlow Condensed",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(a.num),0,-h*.62)}
-  c.fillStyle=u.hel;c.beginPath();c.arc(0,-h*.9,w*.32,0,6.283);c.fill();c.fillStyle='rgba(255,255,255,.35)';c.fillRect(-w*.05,-h*.9-w*.32,w*.1,w*.3);
-  c.strokeStyle='#bfc5cc';c.lineWidth=Math.max(1,w*.08);c.beginPath();c.moveTo(face*w*.18,-h*.95);c.lineTo(face*w*.36,-h*.86);c.stroke();
+  let fall=0;if(a.down!=null&&st>=a.down)fall=Math.min(1,(st-a.down)/.22);
+  let jy=0;if(a.jump!=null&&st>=a.jump)jy=Math.abs(Math.sin((st-a.jump)*7))*h*.25;
+  const ol=Math.max(1,w*.07),ink='rgba(10,14,20,.85)';
+  c.save();c.translate(ft[0],ft[1]-jy);if(fall)c.rotate(face*1.45*fall*fall);c.lineWidth=ol;c.strokeStyle=ink;c.lineJoin='round';
+  const sw=fall?0:Math.sin(a.step),leg=sw*w*.2,arm=-sw*w*.22;
+  // legs and cleats
+  for(const [dx,o] of [[-1,leg],[1,-leg]]){rr(c,dx*w*.06-w*.15+o,-h*.44,w*.3,h*.42,w*.1);c.fillStyle=u.pant;c.fill();c.stroke();rr(c,dx*w*.06-w*.17+o+face*w*.03,-h*.06,w*.36,h*.07,w*.05);c.fillStyle='#15181d';c.fill()}
+  // back arm, torso with shoulder pads, front arm
+  const armP=s=>{rr(c,s*w*.36-w*.1+arm*s,-h*.74,w*.2,h*.3,w*.1);c.fillStyle=u.jer;c.fill();c.stroke();c.beginPath();c.arc(s*w*.36+arm*s,-h*.44,w*.11,0,6.283);c.fillStyle='#8a6a52';c.fill()};
+  armP(-face);
+  c.beginPath();c.moveTo(-w*.52,-h*.74);c.quadraticCurveTo(-w*.55,-h*.86,-w*.32,-h*.86);c.lineTo(w*.32,-h*.86);c.quadraticCurveTo(w*.55,-h*.86,w*.52,-h*.74);c.lineTo(w*.36,-h*.42);c.lineTo(-w*.36,-h*.42);c.closePath();c.fillStyle=u.jer;c.fill();c.stroke();
+  c.fillStyle=u.trim;c.fillRect(-w*.36,-h*.49,w*.72,h*.04);
+  if(w>8){c.fillStyle=u.num;c.font=`900 ${Math.round(h*.22)}px "Barlow Condensed",Inter,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(a.num),0,-h*.63)}
+  armP(face);
+  // helmet: shell, stripe, ear hole, facemask on the facing side
+  const hr=w*.36,hy=-h*.86-hr*.78;c.beginPath();c.arc(0,hy,hr,0,6.283);c.fillStyle=u.hel;c.fill();c.stroke();
+  c.fillStyle='rgba(255,255,255,.75)';c.fillRect(-hr*.12-face*hr*.15,hy-hr,hr*.24,hr*.95);
+  c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.arc(-face*hr*.15,hy+hr*.1,hr*.16,0,6.283);c.fill();
+  c.strokeStyle='#d9dee4';c.lineWidth=Math.max(1,w*.07);c.beginPath();c.moveTo(face*hr*.55,hy-hr*.15);c.lineTo(face*hr*1.18,hy-hr*.05);c.lineTo(face*hr*1.1,hy+hr*.55);c.lineTo(face*hr*.45,hy+hr*.62);c.stroke();
   c.restore()}
 function drawBall(b){if(!b)return;const c=B.cx,q=P(b.x,b.h+.15,b.z);const s=Math.max(2.2,q[2]*.32);c.save();c.translate(q[0],q[1]);if(b.spin!=null)c.rotate(-.5+b.spin*1);c.fillStyle='#7b3a12';c.beginPath();c.ellipse(0,0,s,s*.62,0,0,6.283);c.fill();c.strokeStyle='#fff';c.lineWidth=Math.max(.8,s*.15);c.beginPath();c.moveTo(-s*.4,0);c.lineTo(s*.4,0);c.stroke();c.restore()}
 
@@ -390,16 +411,37 @@ function endReplay(fire){const r=B.rp;if(!r)return;B.rp=null;applySnap(r.cur);
   const sc=B.sc;if(sc){const t=sc.dur;for(const s of B.act)for(const a of s){const [x,z]=posAt(a,t);a.x=x;a.z=z}B.ballP=ballAt(sc,t)}else B.ballP=r.curBall;
   if(fire&&r.cb)try{r.cb()}catch(e){console.error(e)}}
 
+// ---- motion rules: nobody teleports ----
+// 1) Between plays, players jog to the new formation at a believable pace; the pre-snap phase stretches to allow it.
+// 2) If the reset is too big to jog (possession change, kickoff, long gain) the broadcast cuts to a fresh shot instead.
+// 3) After that, every non-ball-carrier is speed-capped, so pursuit and coverage never zip across the field.
+const JOG=7.5,RUN=10.2,CUTD=11;
+function shiftScene(sc,tB,ex){for(const s of B.act)for(const a of s){if(!a.tr)continue;for(const w of a.tr)if(w[0]>=tB-1e-6)w[0]+=ex}
+  for(const g of sc.ball){if(g.t0>=tB-1e-6){g.t0+=ex;if(g.t1!=null)g.t1+=ex}}for(const v of sc.ev)if(v.t>=tB-1e-6)v.t+=ex;
+  for(const a of [...B.act[0],...B.act[1]]){if(a.down!=null&&a.down>=tB)a.down+=ex;if(a.jump!=null&&a.jump>=tB)a.jump+=ex}
+  sc.tS=(sc.tS||tB)+ex;sc.tRes+=ex;sc.dur+=ex;const f=sc.cam;if(f)sc.cam=t=>f(t<=tB+ex?t*tB/(tB+ex):t-ex)}
+function settleMotion(sc,isPlay,posChanged){const tB=B._tB||.7;const L=[...B.act[0],...B.act[1]].filter(a=>a.tr&&a.tr.length>=3&&a.tr[1][0]===0);
+  if(isPlay&&L.length){let mx=0;for(const a of L){const f=a.tr[2];mx=Math.max(mx,Math.hypot(f[1]-a.tr[0][1],f[2]-a.tr[0][2]))}
+    if(posChanged||mx>CUTD){// cut: everyone is already set when the shot opens
+      for(const a of L){const f=a.tr[2];a.tr[0][1]=a.tr[1][1]=f[1];a.tr[0][2]=a.tr[1][2]=f[2];a.x=f[1];a.z=f[2]}
+      sc.cut=true;const b=ballAt(sc,tB);const ct=sc.cam&&sc.cam(0);B.camX=B.camT=Math.max(-6,Math.min(106,ct!=null?ct:b.x));B.zoom=B.zoomT=sc.zoom||1}
+    else if(mx/tB>JOG&&!(LV&&LV.speed>=4))shiftScene(sc,tB,mx/JOG-tB)}
+  const hold=new Set(sc.ball.filter(g=>g.hold).map(g=>g.hold));
+  for(const s of B.act)for(const a of s){if(hold.has(a)||!a.tr)continue;const tr=a.tr;
+    for(let i=1;i<tr.length;i++){const p=tr[i-1],q=tr[i],dt=q[0]-p[0];if(dt<=0){q[1]=p[1];q[2]=p[2];continue}
+      const dx=q[1]-p[1],dz=q[2]-p[2],d=Math.hypot(dx,dz),vm=(q[3]?JOG*1.25:RUN)*dt;if(d>vm){const k=vm/d;q[1]=p[1]+dx*k;q[2]=p[2]+dz*k}}}}
+
 // ---- public API ----
 const NOPLAY=['start','half','final','period','to','inj','downs','td'];
 function play(e,prev){if(!B.cv)return {dur:0,tRes:0};let sc;if(B.rp)endReplay(false);
   try{sc=build(e,prev)}catch(err){console.error(err);sc=null}
   if(!sc){sc=newScene(e,1);sc.tRes=.1;sc.ball=[{t0:0,at:[B.ballP.x,B.ballP.z,0]}];for(const s of B.act)for(const a of s)a.tr=null}
+  {const isPlay=!NOPLAY.includes(e.k);const pc=isPlay&&B.prevPlayPos!=null&&B.prevPlayPos!==e.pos;try{settleMotion(sc,isPlay,pc)}catch(err){console.error(err)}if(isPlay)B.prevPlayPos=e.pos}
   sc.t0=B.clock;B.sc=sc;B.flagP=null;
   // TV overlay lines for this snap (pre-snap state)
   const live=!['start','half','final','period','td','pat','ko','ret','onside','to','inj'].includes(e.k);
   if(prev&&live&&prev.q!==undefined&&prev.pos===e.pos){const los=Xof(prev.yl,prev.pos),dir=dirOf(prev.pos);B.ov={los,fd:prev.togo<100-prev.yl?Xof(prev.yl+prev.togo,prev.pos):null,dir,rz:100-prev.yl<=20}}else B.ov=null;
-  if(!NOPLAY.includes(e.k)){sc.tS=B._tS;sc.dir=dirOf(e.pos);sc.ov=B.ov;sc.snap=snapActors();B.lastPlay=sc}
+  if(!NOPLAY.includes(e.k)){sc.tS=sc.tS||B._tS;sc.dir=dirOf(e.pos);sc.ov=B.ov;sc.snap=snapActors();B.lastPlay=sc}
   return {dur:sc.dur,tRes:sc.tRes}}
 function settle(e){// called when the scene result is revealed: where the next snap will be
   if(!e)return;const b=B.ballP;if(b&&b.z&&!B.rp)B.ballZ=b.z;B.lastPos=e.pos}

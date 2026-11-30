@@ -177,6 +177,10 @@ tank, comeback (injury ≥ 6 weeks, in `heal`), cinderella, final rematch, farew
   screen shake on hits. Scenes: scrimmage (run, scramble, pass/inc/int, sack, strip-sack, kneel, penalty), kicks
   (FG/PAT/blocked), kickoff (touchback/return/onside/fumble), punt (fair catch/return/touchback/block), TD
   celebration, and pauses (start intro, timeouts, injuries, quarter/half/final).
+- Players are cartoon sprites (big helmet + facemask, shoulder pads, swinging arms and legs, dark outline, 2.9 yd tall
+  so they read on a phone). The ball carrier gets a team-coloured ring and a name tag; passes leave a short trail;
+  replays draw the ball's path on the turf like a telestrator. `settleMotion()` enforces the motion rules after every
+  `build()` (jog stretch, camera cut, speed caps).
 - Instant replay: `play()` snapshots actor tracks for every play scene (`B.lastPlay`). `replay(angle)` swaps the snapshot
   in, runs scene time from snap−0.45 s to result+0.7 s at ≤0.5× speed with a free camera (`setCam`: `ez`, `sky`,
   `tight`), letterbox and wipe, then `endReplay` restores the current scene. Triggers live in `replayFor()` (live.js):
