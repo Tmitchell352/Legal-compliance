@@ -111,6 +111,13 @@ tr.me td{background:color-mix(in srgb,var(--pylon) 12%,transparent)}tr[data-act]
 .mom{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;margin-top:8px}.mtr{position:relative;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.mtr i{position:absolute;top:0;bottom:0;border-radius:4px;transition:all .6s}
 .venue{background:linear-gradient(120deg,#0e2233,#0b1620);color:#eef3f7;border:0}.venue .mute{color:#9fb0bf}
 @media(prefers-reduced-motion:reduce){#lvL3{transition:none}.tpts.pop,.livedot::before,.ttag.flag{animation:none}}
+#lvRp{position:absolute;right:10px;bottom:calc(6% + 8px);opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s;pointer-events:none}#lvRp.on{opacity:1;transform:none;pointer-events:auto}
+.rpbadge{display:grid;grid-template-columns:auto auto;gap:0 8px;align-items:center;text-align:left;min-height:44px;padding:6px 12px;border-radius:10px;background:rgba(6,10,16,.88);color:#fff;border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.rpbadge b{font:800 18px "Barlow Condensed",sans-serif;letter-spacing:.08em}.rpbadge span:not(.rpdot){font:700 14px "Barlow Condensed",sans-serif;color:#ffd23f}.rpbadge small{grid-column:1/-1;font:500 11px Inter,sans-serif;opacity:.7}
+.rpdot{position:absolute;opacity:0}
+#lvWipe{position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 0 30%,var(--pylon) 30% 45%,#fff 45% 48%,#0b1117 48% 70%,transparent 70%);transform:translateX(-110%)}
+#lvWipe.go{animation:wipe .55s cubic-bezier(.6,0,.4,1)}@keyframes wipe{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+@media(prefers-reduced-motion:reduce){#lvWipe.go{animation:none}#lvRp{transition:none}}
 /* ---- visual refresh ---- */
 .top{box-shadow:0 8px 24px rgba(0,0,0,.25);overflow:hidden}.top::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,255,255,.06) 46px 48px);pointer-events:none}.top>*{position:relative;z-index:1}
 .card{border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 24px -16px rgba(0,0,0,.35)}
@@ -428,6 +435,8 @@ const A={
  kick:v=>{const ph=S.phase;const L=playWeek({mode:v});if(!L||typeof L!=='object'){$('#sheet').classList.remove('open');after();return}render();liveOpen(L.gid,L.G.log,L.G);LV.ph=ph},
  lpause:()=>{if(!LV)return;LV.paused=!LV.paused;$('#lvP').textContent=LV.paused?'Resume':'Pause'},
  lto:()=>liveTimeout(),
+ lrp:()=>{RPL.on=!RPL.on;RPL.save();const b=$('#lvR');if(b){b.textContent=RPL.on?'Replays on':'Replays off';b.setAttribute('aria-pressed',RPL.on)}},
+ lrpskip:()=>{if(LV)BC.endReplay()},
  lsnd:()=>{SND.on=!SND.on;SND.save();SND.init();const b=$('#lvS');if(b){b.textContent=SND.on?'Sound on':'Sound off';b.setAttribute('aria-pressed',SND.on)}if(SND.on){SND.whistle();if(LV)SND.bedStart()}else SND.bedStop()},
  ltab:v=>{if(!LV)return;LV.tab=v;renderTab()},
  dec:v=>{if(!LV||!LV.G||!LV.awaiting)return;$('#lvDec').innerHTML='';LV.G.choose(v);tickLive()},
@@ -436,7 +445,7 @@ const A={
  simto:v=>busy(()=>{while(S.phase==='regular'&&S.week<+v)playWeek();after()}),
  simall:()=>busy(()=>{const ph=S.phase;let g=0;while(S.phase===ph&&g++<30)playWeek();after();maybeRecap(ph)}),
  box:v=>boxSheet(+v),pl:v=>{if(LV&&!LV.finalized){toast('Finish or skip the game first.');return}if(LV){BC.stop();SND.bedStop();LV=null}playerSheet(+v)},team:v=>teamSheet(+v),close:closeSheet,
- replay:()=>startLive(S.lastLog.gid,S.lastLog.log),lskip:()=>{const L=LV;if(!L)return;BC.clearQ();L.awaiting=false;$('#lvDec').innerHTML='';if(L.G&&!L.gDone)simOutLive();L.acc={};for(const e of L.log)acc(e);L.accd=L.log.length-1;for(let j=0;j<L.log.length;j++)L.wp[j]=L.log[j].wp;L.i=L.log.length-1;BC.snapTo(L.log[L.i]);if(L.G&&!L.finalized)endLive();else reveal(true)},
+ replay:()=>startLive(S.lastLog.gid,S.lastLog.log),lskip:()=>{const L=LV;if(!L)return;BC.clearQ();rpUI(false);L.awaiting=false;$('#lvDec').innerHTML='';if(L.G&&!L.gDone)simOutLive();L.acc={};for(const e of L.log)acc(e);L.accd=L.log.length-1;for(let j=0;j<L.log.length;j++)L.wp[j]=L.log[j].wp;L.i=L.log.length-1;BC.snapTo(L.log[L.i]);if(L.G&&!L.finalized)endLive();else reveal(true)},
  lspeed:()=>{if(!LV)return;LV.speed=LV.speed===1?2:LV.speed===2?4:LV.speed===4?10:1;$('#spd').textContent=LV.speed+'×'},
  tsel:v=>{const i=v.indexOf(':'),k=v.slice(0,i),a=v.slice(i+1);const arr=k==='m'?sub.mine:k==='t'?sub.theirs:sub.blk;const j=arr.indexOf(a);j>=0?arr.splice(j,1):arr.push(a);if(k==='b')sub.offers=undefined;render()},
  balance:()=>{const r=balance(sub.tt,sub.mine,sub.theirs);if(r){sub.mine=r;render();toast('Added assets to balance the deal.')}else toast('Nothing on your roster balances this deal.')},

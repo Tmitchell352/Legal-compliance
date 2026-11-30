@@ -85,8 +85,12 @@ team's `strat.pass`. Key formulas (search these strings to tune):
 - Win probability (`wpHome`): margin + field-position value + rating prior scaled by time left, logistic.
 - Decisions: when `ctl.mode` is `4th` or `all` and the user's team has the ball, `step()` returns `'decide'` and
   sets `need` (`4th` / `pat` / `call`); in `all` mode it also asks on defense (`dcall`, downs 1–3). Defensive calls:
-  blitz = sack +.075, cmp +.03 (+.07 deep), more YAC breakaways, run −.35 adv; box = run −1.1 adv, cmp +.045;
-  dime = cmp −.06 (−.12 deep), INT +.012, run +1.4 adv. `timeout()` lets the user spend a timeout. `choose(x)` then `step()` resumes. `setMode('watch')` hands control back to AI.
+  blitz = sack +.075, cmp +.045 (+.08 deep), INT +.002, more YAC breakaways, run −.35 adv; box = run −1.1 adv,
+  cmp +.05; dime = cmp −.04 (−.10 deep), INT +.006, run +1.0 adv. `timeout()` lets the user spend a timeout.
+  AI defenses call too (`aiDcall`): weights from expected pass rate (down/distance/score, same as the AI offense),
+  3rd-and-medium and red-zone blitz bumps, aggressiveness `strat.agg`; coach `def` sharpens the weights. League mix is
+  about 65% base, 17% dime, 9% blitz, 9% box. The effect sizes above were tuned so league calibration stays where it
+  was before AI calls existed (~20.5 pts, ~221 pass yds, ~120 rush yds, ~1.48 TO per team-game). `choose(x)` then `step()` resumes. `setMode('watch')` hands control back to AI.
 
 Calibration today (`tests/sim_calibration.js`): ~20.3 pts, 224 pass yds, 119 rush yds, 1.5 TO, 63 plays, 4.5 penalties per team-game.
 
@@ -173,6 +177,11 @@ tank, comeback (injury ≥ 6 weeks, in `heal`), cinderella, final rematch, farew
   screen shake on hits. Scenes: scrimmage (run, scramble, pass/inc/int, sack, strip-sack, kneel, penalty), kicks
   (FG/PAT/blocked), kickoff (touchback/return/onside/fumble), punt (fair catch/return/touchback/block), TD
   celebration, and pauses (start intro, timeouts, injuries, quarter/half/final).
+- Instant replay: `play()` snapshots actor tracks for every play scene (`B.lastPlay`). `replay(angle)` swaps the snapshot
+  in, runs scene time from snap−0.45 s to result+0.7 s at ≤0.5× speed with a free camera (`setCam`: `ez`, `sky`,
+  `tight`), letterbox and wipe, then `endReplay` restores the current scene. Triggers live in `replayFor()` (live.js):
+  touchdowns (after the celebration), turnovers, stops on downs, blocked kicks, safeties, onside recoveries, 3rd/4th-down
+  sacks, 50+ yd field goals, 25+ yd gains, 40+ yd returns.
 - Audio (`SND` in live.js): looping crowd bed whose level follows game tension, cheers/groans/"ooh", air horn on
   home TDs, organ riff and "DE-FENSE" chant on big downs, whistle, hit thuds, kicks, ball whoosh. `buzz()` vibrates on
   devices that support it.

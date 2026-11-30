@@ -62,8 +62,12 @@ never prints STUCK, every e2e script ends with `errs []`.
   not `setTimeout`, for anything tied to the game. Log `pos`/`yl` are the state *after* the play; a few entries
   (pick-six, punt-return TD, blocked-punt TD, successful onside) are logged after possession flips — `build()` handles them.
 - **Coached games** — `ctl.mode`: `watch`, `4th` (4th downs + PATs) or `all` (also every offensive play call and, on
-  defense, `dcall`: base / blitz / box / dime). The defensive call is stored on the log entry as `dc`. `G.timeout()`
+  defense, `dcall`: base / blitz / box / dime). AI defenses pick their own call each snap (`aiDcall`: down, distance, score, coach `def`, team `strat.agg`). The call is stored on the log entry as `dc`. `G.timeout()`
   spends a user timeout (caps the next play's runoff at 7 s).
+- **Instant replay** — every play scene snapshots its actors' tracks (`sc.snap`). After a big play `afterPlay()` →
+  `replayFor()` picks an angle (`ez` end-zone cam, `sky` cam behind the play, `tight` low field cam) and `BC.replay()`
+  re-runs the scene in slow motion from a free camera (near-plane clipped `poly`/`line`), then restores the live scene
+  and calls back to `tickLive()`. Off at 4×/10× speed and when the viewer turns replays off (localStorage `ggm-rp`).
 - **UI** — `V.<view>()` functions return HTML strings; `render()` puts `shell(V[view]())` into `#app`.
   Clicks are delegated: any element with `data-act="x" data-v="y"` calls `A.x(y)`. Sheets (player, team, box score,
   live game) use `openSheet(title, html)`.

@@ -50,7 +50,7 @@ function pregame(){const g=nextGame();if(!g)return;const u=S.userTid,opp=g.h===u
   const stories=storiesFor({gid:g.gid,tids:[g.h,g.a]}).slice(0,4);const ca=coachOf(g.a),ch=coachOf(g.h);const rh=rivalryHeat(g.h,g.a);
   openSheet(g.po?ROUNDN[g.po]:'Week '+(g.wk+1),`<div class="board vs" style="--a:${A.col};--h:${H.col}"><div class="sc"><div class="tm">${logo(g.a)}${esc(A.city)}<span class="sm" style="opacity:.75">${rec(A)}</span></div><div class="mid">AT</div><div class="tm">${logo(g.h)}${esc(H.city)}<span class="sm" style="opacity:.75">${rec(H)}</span></div></div></div>
   <div class="card">${bar('Overall',oa.ovr,oh.ovr)}${bar('Offense',oa.off,oh.off)}${bar('Defense',oa.def,oh.def)}<div class="sm mute" style="margin-top:6px">Coaches: ${esc(ca?ca.name:'—')} vs ${esc(ch?ch.name:'—')}</div></div>
-  <div class="card venue"><div class="row"><div class="grow"><b>${esc(stadiumOf(g))}</b><div class="sm mute">Live broadcast · crowd, commentary and play calls</div></div><button class="mini" data-act="lsnd" id="lvS" aria-pressed="${SND.on}">${SND.on?'Sound on':'Sound off'}</button></div></div>
+  <div class="card venue"><div class="row"><div class="grow"><b>${esc(stadiumOf(g))}</b><div class="sm mute">Live broadcast · crowd, commentary, replays and play calls</div></div><div class="row" style="gap:6px"><button class="mini" data-act="lsnd" id="lvS" aria-pressed="${SND.on}">${SND.on?'Sound on':'Sound off'}</button><button class="mini" data-act="lrp" id="lvR" aria-pressed="${RPL.on}">${RPL.on?'Replays on':'Replays off'}</button></div></div></div>
   <h3>How do you want to play it?</h3><div class="btns"><button class="go wide" data-act="kick" data-v="4th">Coach it: I make 4th-down and 2-point calls</button><button class="dk wide" data-act="kick" data-v="all">Call every play: offense and defense</button><button class="wide" data-act="kick" data-v="watch">Just watch</button></div>
   <p class="sm mute">You can switch to auto, call a timeout or skip to the final at any point.</p>
   ${stories.length?`<h3>Storylines</h3>${stories.map(storyCard).join('')}`:''}
@@ -79,7 +79,7 @@ function liveOpen(gid,log,G){const g=S.games[gid];if(LV)BC.stop();
   const A=S.teams[g.a],H=S.teams[g.h];
   openSheet(ab(g.a)+' at '+ab(g.h),`<div class="bc" id="bcWrap"><div id="bcCv"></div>
      <div class="tvtop"><span class="livedot">${G?'LIVE':'REPLAY'}</span><span id="lvTag"></span><span class="grow"></span>${g.wx&&g.wx!=='Clear'?`<span class="tvwx">${esc(g.wx)}</span>`:''}</div>
-     <div id="lvBan" class="ban"></div><div id="lvCard"></div><div id="lvL3"></div><div id="lvBug"></div></div>
+     <div id="lvBan" class="ban"></div><div id="lvCard"></div><div id="lvL3"></div><div id="lvBug"></div><div id="lvRp"></div><div id="lvWipe" aria-hidden="true"></div></div>
    <div id="lvPlay" class="lvplay"></div><div id="lvDec"></div>
    <div class="lvctl"><button class="mini" data-act="lpause" id="lvP">Pause</button><button class="mini" data-act="lspeed" id="spd">1×</button><button class="mini" data-act="lsnd" id="lvS" aria-pressed="${SND.on}">${SND.on?'Sound on':'Sound off'}</button>${G?`<button class="mini" data-act="lto" id="lvTO">Timeout</button>`:''}<button class="mini go" data-act="lskip">Skip to final</button></div>
    <div id="lvWP"></div><div id="lvDrive" class="sm mute" style="margin:6px 2px"></div>
@@ -216,11 +216,36 @@ function showDecision(){const L=LV,c=L.G.ctx(),n=c.need,g=L.g;if(!n)return;const
   $('#lvDec').innerHTML=`<div class="card dec"><div class="dech"><span class="dpill">${n.type==='dcall'?'DEFENSE':n.type==='call'?'OFFENSE':n.type==='pat'?'TRY':'4TH DOWN'}</span><span class="sm mute">${head}</span></div><div style="font-weight:700;margin:6px 0 10px">${esc(sit)}</div><div class="plays">${opts}</div><div class="row" style="margin-top:10px"><span class="sm mute grow">Analytics lean: <b>${rec}</b></span><button class="mini" data-act="lauto">Let the coaches handle the rest</button></div></div>`;
   $('#lvDec').scrollIntoView({block:'nearest',behavior:'smooth'})}
 function tickLive(){const L=LV;if(!L)return;L.awaiting=false;
-  if(L.i<L.log.length-1){L.i++;const r=startPlay();BC.after(r.dur+extraFor(L.log[L.i]),()=>{if(LV===L)tickLive()});return}
+  if(L.i<L.log.length-1){L.i++;const r=startPlay();BC.after(r.dur+extraFor(L.log[L.i]),()=>{if(LV===L)afterPlay()});return}
   if(L.G&&!L.gDone){let r,n=0;const before=L.log.length;do{r=L.G.step()}while(r==='ok'&&L.log.length===before&&n++<60);
     if(r==='done')L.gDone=true;if(L.log.length>before){tickLive();return}
     if(r==='decide'){L.awaiting=true;showDecision();return}}
   if(L.gDone&&!L.finalized)endLive()}
+// ---- instant replay: after a big play the broadcast cuts to a slow-motion replay from another camera ----
+const RPL={on:(()=>{try{return localStorage.getItem('ggm-rp')!=='0'}catch(e){return true}})(),save(){try{localStorage.setItem('ggm-rp',this.on?'1':'0')}catch(e){}}};
+function replayFor(L){const e=L.log[L.i],prev=L.log[L.i-1],next=L.log[L.i+1],lp=BC.lastPlay;if(!e||!lp)return null;const k=e.k,t=e.t||'';
+  if(k==='td')return lp.e===prev?{angle:prev&&(prev.k==='ret'||prev.k==='blk'||prev.k==='int')?'tight':'ez',title:'Touchdown replay'}:null;
+  if(lp.e!==e&&!(k==='downs'&&lp.e===prev))return null;
+  if(next&&next.k==='td')return null; // the touchdown gets the replay
+  if(k==='int')return {angle:'sky',title:'Interception'};
+  if(k==='fum')return {angle:'tight',title:'Fumble'};
+  if(k==='downs')return {angle:'tight',title:'The stop'};
+  if(k==='blk'||(k==='fgx'&&/BLOCKED/.test(t)))return {angle:'tight',title:'Blocked kick'};
+  if(k==='saf')return {angle:'tight',title:'Safety'};
+  if(k==='onside'&&/!/.test(t))return {angle:'tight',title:'Onside recovery'};
+  if(k==='sack'&&prev&&prev.pos===e.pos&&prev.down>=3)return {angle:'tight',title:'Sack'};
+  if(k==='fg'&&(e.y||0)>=50)return {angle:'sky',title:'From '+e.y+' yards'};
+  if((k==='run'||k==='pass')&&(e.y||0)>=25)return {angle:'sky',title:'Big play'};
+  if(k==='ret'&&(e.y||0)>=40)return {angle:'tight',title:'Big return'};
+  return null}
+function afterPlay(){const L=LV;if(!L)return;
+  const rp=RPL.on&&L.speed<4&&!L.noRp?replayFor(L):null;
+  if(rp){const done=()=>{if(LV!==L)return;rpUI(false);tickLive()};const dur=BC.replay(rp.angle,null,done);
+    if(dur>0){rpUI(true,rp.title,rp.angle);SND.level(.12);SND.whoosh();return}}
+  tickLive()}
+function rpUI(on,title,angle){const el=$('#lvRp');if(!el)return;const w=$('#lvWipe');if(w){w.classList.remove('go');void w.offsetWidth;w.classList.add('go')}
+  if(on){el.innerHTML=`<button class="rpbadge" data-act="lrpskip" aria-label="Skip replay"><span class="rpdot"></span><b>REPLAY</b><span>${esc(title||'')}</span><small>${{ez:'End zone cam',sky:'Sky cam',tight:'Field cam'}[angle]||''} · tap to skip</small></button>`;el.classList.add('on')}
+  else{el.classList.remove('on')}}
 function endLive(){const L=LV;if(!L||L.finalized)return;L.finalized=true;const ph=S.phase;finishLive({gid:L.gid,G:L.G});save();S._recapPh=ph;L.tab='plays';reveal(true);$('#lvDec').innerHTML='';$('.lvctl').innerHTML=`<button class="go wide" data-act="close">Done</button>`;
   const g=L.g;if(g.hs>g.as){SND.cheer(1);SND.horn()}else SND.groan();if((g.hs>g.as?g.h:g.a)===S.userTid)BC.celebrate(S.userTid,g.hs>g.as?0:1)}
 function simOutLive(){const L=LV;if(!L||!L.G||L.finalized)return;L.G.setMode('watch');while(L.G.step()!=='done');L.gDone=true}

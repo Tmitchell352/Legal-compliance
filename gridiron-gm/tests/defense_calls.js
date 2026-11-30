@@ -14,3 +14,12 @@ for(const call of ['base','blitz','box','dime']){const r=res[call]={g:0,sk:0,pa:
     r.g++}}
 console.log('call   sacks/g  cmp%   ypa   ypc   int/g');
 for(const [k,r] of Object.entries(res))console.log(k.padEnd(6),(r.sk/r.g).toFixed(2).padStart(7),(100*r.pc/r.pa).toFixed(1).padStart(6),(r.py/r.pa).toFixed(2).padStart(6),(r.ry/r.ra).toFixed(2).padStart(6),(r.int/r.g).toFixed(2).padStart(6));
+// AI coordinators: call mix in AI-vs-AI games, and the share of dime on long yardage vs short yardage.
+{const c={},by={long:{},short:{}};let n=0;
+  for(const g0 of games.slice(0,64)){const G=E.makeGame({...g0,gid:'ai'+n++,done:0},true,null);while(G.step()!=='done');let prev=null;
+    for(const e of G.log){if(e.dc){c[e.dc]=(c[e.dc]||0)+1;if(prev&&prev.pos===e.pos){const b=prev.togo>=8?by.long:prev.togo<=2?by.short:null;if(b)b[e.dc]=(b[e.dc]||0)+1}}prev=e}}
+  const pct=(o,k)=>{const t=Object.values(o).reduce((a,b)=>a+b,0)||1;return (100*(o[k]||0)/t).toFixed(1)+'%'};
+  console.log('AI mix   ',['base','blitz','box','dime'].map(k=>k+' '+pct(c,k)).join('  '));
+  console.log('3rd/long ','dime '+pct(by.long,'dime'),' box '+pct(by.long,'box'));
+  console.log('short yd ','dime '+pct(by.short,'dime'),' box '+pct(by.short,'box'));
+  if(!(parseFloat(pct(by.long,'dime'))>parseFloat(pct(by.short,'dime'))&&parseFloat(pct(by.short,'box'))>parseFloat(pct(by.long,'box'))))console.log('FAIL: AI calls do not follow down and distance')}

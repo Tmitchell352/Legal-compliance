@@ -38,6 +38,17 @@ with sync_playwright() as p:
         if len(seen)>=2 and to_ok is not None:break
     print('decision kinds',sorted(seen),'| timeout toast:',to_ok)
     pg.screenshot(path=str(SHOTS/'bc_live.png'))
+    # instant replay: play a watched game at 2x until a replay starts, check the badge, skip it
+    act('#sheet .bar [data-act="close"]',800)
+    act('[data-act="pregame"]',400);act('#sheet [data-act="kick"][data-v="watch"]',800);act('[data-act="lspeed"]')
+    rp=None
+    for i in range(1500):
+        pg.wait_for_timeout(60)
+        rp=pg.evaluate("__BC.rp?__BC.rp.angle:null")
+        if rp:pg.wait_for_timeout(900);break
+    shown=bool(pg.query_selector('#lvRp.on .rpbadge'))
+    if rp:pg.screenshot(path=str(SHOTS/'bc_replay.png'));act('#lvRp [data-act="lrpskip"]',400)
+    print('replay angle',rp,'| badge',shown,'| skipped',pg.evaluate("!__BC.rp"),'| badge hidden',not pg.query_selector('#lvRp.on'))
     act('#sheet .bar [data-act="close"]',800)
     print('after close:',pg.inner_text('.top small'),'|',pg.evaluate("document.querySelector('#sheet').classList.contains('live')"))
     print('errs',errs)

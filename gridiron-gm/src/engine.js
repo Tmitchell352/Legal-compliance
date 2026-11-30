@@ -116,7 +116,7 @@ function makeGame(g,wantLog,ctl){
   const W8=wxFor(g);g.wx=W8.n;
   const T=[g.h,g.a].map(tid=>{const dp=depth(tid);const krc=[dp.RB[1],dp.WR[3],dp.CB[3],dp.WR[2]].filter(Boolean);
     const rt=teamRt(dp),co=coachOf(tid),ob=co?(co.off-60)/12:0,db=co?(co.def-60)/12:0,hb=tid===g.h&&!g.neutral?1.2:0;rt.pass+=ob+hb;rt.run+=ob+hb;rt.rbk+=ob+hb;rt.pb+=ob/2+hb;rt.prs+=db+hb;rt.cov+=db+hb;rt.rdef+=db+hb;
-    return {tid,dp,rt,st:S.teams[tid].strat,kr:krc.sort((a,b)=>b.r.spd-a.r.spd)[0]||dp.RB[0],sc:0,qs:[0,0,0,0,0],yds:0,py:0,ry:0,to:0,fd:0,pl:0,pen:0,peny:0,top:0,tos:3}});
+    return {tid,dp,rt,dco:co?co.def:55,st:S.teams[tid].strat,kr:krc.sort((a,b)=>b.r.spd-a.r.spd)[0]||dp.RB[0],sc:0,qs:[0,0,0,0,0],yds:0,py:0,ry:0,to:0,fd:0,pl:0,pen:0,peny:0,top:0,tos:3}});
   const teamRt0=T.map(t=>teamRt(t.dp));
   const str=T.map(t=>(t.rt.pass*.6+t.rt.run*.4)*.5+(t.rt.prs*.35+t.rt.cov*.4+t.rt.rdef*.25)*.5),prior=(str[0]-str[1])*.6;
   const ps={};const L=p=>ps[p.id]||(ps[p.id]={p,...emptySt()});const sp=[],injs=[];
@@ -176,7 +176,7 @@ function makeGame(g,wantLog,ctl){
   const lead=()=>T[pos].sc-T[1-pos].sc;const late=()=>q>=4&&clock<330;
   const RUNW=['up the middle','off right tackle','off left tackle','around the right end','around the left end','behind the left guard','on a draw','on a stretch play'];
   const run=()=>{const o=T[pos],d=T[1-pos];const rb=R()<.66?o.dp.RB[0]:R()<.75?(o.dp.RB[1]||o.dp.RB[0]):o.dp.QB[0];
-    const adv=(o.rt.rbk-d.rt.rdef)/9+(rb.r.elu+rb.r.str-120)/45+(dc==='box'?-1.1:dc==='blitz'?-.35:dc==='dime'?1.4:0);
+    const adv=(o.rt.rbk-d.rt.rdef)/9+(rb.r.elu+rb.r.str-120)/45+(dc==='box'?-1.1:dc==='blitz'?-.35:dc==='dime'?1:0);
     let y=Math.round(gauss(4.3+adv*.5,3.5));if(R()<.03+(rb.r.spd-60)/1200+(dc==='blitz'?.025:dc==='box'?.012:0))y+=Math.round(Math.abs(gauss(10,14)));y=Math.max(y,-5);y=Math.min(y,100-yl);
     const s=L(rb);s.ra++;s.ry+=y;o.ry+=y;tick(late()&&lead()<0?20:gauss(37,4));
     if(R()<.01+W8.fum){const f=pickA(d.dp.LB.slice(0,3));L(f).tk++;L(f).ff++;o.to++;say(sn(rb)+' FUMBLES — '+sn(f)+' punches it out and '+S.teams[d.tid].abv+' recovers!',1,'fum');turn(100-(yl+Math.max(0,y)));return}
@@ -187,9 +187,9 @@ function makeGame(g,wantLog,ctl){
     if(!force&&R()<.045+(qb.r.spd-60)/700+(dc==='blitz'?.02:0)){let y=Math.round(clamp(gauss(5+(qb.r.spd-60)/8,5),-2,60));y=Math.min(y,100-yl);sq.ra++;sq.ry+=y;o.ry+=y;tick(gauss(33,4));if(yl+y>=100)sq.rtd++;else tackle(d,'run');advance(y,sn(qb)+' escapes the pocket and scrambles','run',n=>sn(qb)+' '+n+'-yd run');return}
     const rc=[...o.dp.WR.slice(0,3),o.dp.TE[0],o.dp.RB[0]],rec=wpick(rc,rc.map((p,i)=>[3.2,2.3,1.5,1.8,force==='deep'?.3:1.3][i]*p.ovr/60));
     const deep=force==='deep'?true:force==='short'?false:R()<.17,air=deep?Math.round(gauss(24,7)):0;
-    let cp=.695-W8.cp-(deep?W8.deep:0)+(qb.r.tha-65)/320+(rec.r.rte+rec.r.hnd-130)/520-(d.rt.cov-60)/240-(deep?.24:0)+(dc==='blitz'?(deep?.07:.03):dc==='box'?.045:dc==='dime'?(deep?-.12:-.06):0);cp=clamp(cp,.25,.8);
+    let cp=.695-W8.cp-(deep?W8.deep:0)+(qb.r.tha-65)/320+(rec.r.rte+rec.r.hnd-130)/520-(d.rt.cov-60)/240-(deep?.24:0)+(dc==='blitz'?(deep?.08:.045):dc==='box'?.05:dc==='dime'?(deep?-.1:-.04):0);cp=clamp(cp,.25,.8);
     sq.pa++;const sr=L(rec);sr.tg++;const how=deep?pickA(['deep to','downfield to','up the sideline to','launches it for']):pickA(['short to','over the middle to','on a slant to','in the flat to','underneath to','on a quick out to']);
-    if(R()<.022+(d.rt.cov-qb.r.tha)/1600+(deep?.016:0)+(dc==='dime'?.012:dc==='blitz'?.004:0)){const db=wpick([...d.dp.CB.slice(0,3),...d.dp.S.slice(0,2)],[3,2,1,2,2]);L(db).in++;sq.pi++;o.to++;tick(15);
+    if(R()<.022+(d.rt.cov-qb.r.tha)/1600+(deep?.016:0)+(dc==='dime'?.006:dc==='blitz'?.002:0)){const db=wpick([...d.dp.CB.slice(0,3),...d.dp.S.slice(0,2)],[3,2,1,2,2]);L(db).in++;sq.pi++;o.to++;tick(15);
       const spot=100-clamp(yl+(deep?air:8),1,99);if(R()<.04){pos=1-pos;yl=100;say(sn(qb)+' throws '+how.replace(/ to$| for$/,'')+'… INTERCEPTED by '+sn(db)+' and he takes it back for six!',1,'int');td(sn(db)+' INT return');return}
       say(sn(qb)+' throws '+how+' '+sn(rec)+' — INTERCEPTED by '+sn(db)+'!',1,'int');turn(spot+Math.round(Math.abs(gauss(0,10))));return}
     if(R()<cp){let y=deep?air+Math.round(Math.abs(gauss(0,6))):Math.round(Math.abs(gauss(rec.pos==='RB'?5.5:8.6,5)));
@@ -199,6 +199,12 @@ function makeGame(g,wantLog,ctl){
     else{o.pl++;tick(6);down++;say(sn(qb)+' '+how+' '+sn(rec)+' — '+pickA(['incomplete','falls incomplete','broken up','overthrown','dropped!']),0,'inc');if(down>4){say('Turnover on downs',1,'downs');turn(100-yl)}}};
   const userOff=()=>ctl&&ctl.mode!=='watch'&&T[pos].tid===ctl.user;
   const userDef=()=>ctl&&ctl.mode==='all'&&T[1-pos].tid===ctl.user;
+  // AI defensive coordinator: reads down, distance and score like the AI offense does; better coordinators
+  // (coach def rating) commit harder to the right counter. Aggressive teams (strat.agg) blitz more.
+  const aiDcall=()=>{const d=T[1-pos],df=lead();let pe=togo>=8?.7:togo<=2?.36:.55;if(late()&&df<0)pe=.82;if(late()&&df>0)pe=.25;
+    const sk=clamp((d.dco-40)/50,0,1),ag=(d.st.agg-50)/100;
+    const w={base:1.6,blitz:Math.max(.05,.3+ag+(down===3&&togo>=4&&togo<=9?.35:0)+(100-yl<=12?.1:0)),box:Math.max(.02,(1-pe)**2*1.8+(100-yl<=3?.6:0)),dime:Math.max(.02,pe**2*1.3+(late()&&df<0?.4:0))};
+    const ks=Object.keys(w),ws=ks.map(k=>w[k]**(1+sk*.8));return wpick(ks,ws)};
   const play=()=>{const df=lead(),dist=100-yl+17,st=T[pos].st;
     if(q>=4&&df>0&&down<4&&clock<=120&&T[1-pos].tos===0&&clock<=(4-down)*40||(q>=4&&df>0&&clock<=40&&down<4)){const qb=T[pos].dp.QB[0];L(qb).ra++;L(qb).ry--;T[pos].pl++;yl=Math.max(1,yl-1);down++;togo++;clock-=Math.min(clock,42);say(sn(qb)+' takes a knee',0,'kneel');return}
     if(!userOff()&&(q===2||q>=4)&&clock<=10&&dist<=56&&(q===2||(df>=-3&&df<=0)))return fg();
@@ -211,6 +217,7 @@ function makeGame(g,wantLog,ctl){
     if(R()<.06)return penalty();
     if(down===4&&!userOff()){const ag=(st.agg-50)/50;const go=(togo<=1&&yl>=45-ag*10&&yl<=72)||(ag>.3&&togo<=3&&yl>=40&&yl<=75)||(late()&&df<0&&(df>=-16||clock<120))||(togo<=2&&yl>=62&&dist>52)||(q>=5&&dist>55&&togo<=3);
       if(!go){if(dist<=55&&(dist<=50||R()<.5)&&!(late()&&df<-3))return fg();return punt()}}
+    if(!userDef()&&!dc)dc=aiDcall();
     if(call==='run')return run();if(call==='short')return pass('short');if(call==='deep')return pass('deep');
     let pp=togo>=8?.7:togo<=2?.36:.55;if(late()&&df<0)pp=.82;if(late()&&df>0)pp=.25;pp+=(T[pos].rt.pass-T[pos].rt.run)/180+(st.pass-50)/220;
     R()<pp?pass():run()};

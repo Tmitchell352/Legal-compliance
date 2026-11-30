@@ -37,7 +37,7 @@ Ordered by what I'd do first. Each item lists why it matters and where in the co
 | AI | Trade AI is value-only (no positional need or contender/rebuilder logic); AI never trades during the draft | `tradeEval`, `aiAiTrade` |
 | AI | AI depth charts are always "best overall starts" | `depthRaw` |
 | FA | Elite free agents can go unsigned because AI teams sit at the cap | `aiFADay` |
-| Live | No challenges; defensive calls only in "call every play" mode; AI defenses never call blitz/box/dime | `play()`, `tick()` |
+| Live | No challenges; user defensive calls only in "call every play" mode | `play()`, `tick()` |
 | Live | Broadcast animation is reconstructed from the log (play-level sim), so player paths are illustrative, not simulated | `broadcast.js` `build()` |
 | Live | Commentary is template-based and can repeat | `comm()` |
 | Stories | Rivalries only form for division/playoff opponents and need history built from v5 on | `rivalryNote` |
@@ -59,8 +59,7 @@ Ordered by what I'd do first. Each item lists why it matters and where in the co
 - Expansion teams, relocation, rebranding over time.
 
 **Depth (beyond FGM)**
-- ~~Defensive play calling and timeout control in live games~~ (done); two-minute drill mode; AI defensive calls; challenges.
-- Broadcast: instant replay of the last big play from a second camera angle; end-zone camera on field goals.
+- ~~Defensive play calling, timeouts, AI defensive calls, instant replay~~ (done); two-minute drill mode; challenges (could reuse the replay camera).
 - Player personalities affecting chemistry and locker room storylines; holdouts in contract years.
 - Coordinators (OC/DC) under the head coach, scheme fits (e.g., run-heavy OC boosts RBs).
 - Scouting trips/combine with measurable 40 times, interviews; mock drafts and draft-day trade-ups by AI.
@@ -81,5 +80,5 @@ Ordered by what I'd do first. Each item lists why it matters and where in the co
    updated state or a diff. Keep live games working by stepping makeGame inside the worker."
 5. "Fix DPOY: weight sacks, interceptions, forced fumbles and team defense rank more and raw tackles less. Show me the
    last 10 simulated DPOY lines before and after."
-6. "Let AI defenses pick base/blitz/box/dime by situation and coordinator, then re-check tests/sim_calibration.js."
+6. "Add coach's challenges: after a close spot or catch, offer a challenge that shows the replay cam, then rules on it."
 7. "Wrap the app with Capacitor for iOS: app icon, splash, haptics on touchdowns, and saves stored with Capacitor Filesystem."
