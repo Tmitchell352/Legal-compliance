@@ -143,7 +143,7 @@ function build(e,prev){const g=B.g,k=e.k||'';
     addW(QB,tS+.6,X0-dir*6.5,bz);addW(QB,tH,X1,bz+rnd(-1.5,1.5));QB.down=tH+.05;blockUp(pos,X0,dir,tS,tS+.8,-1.6);
     for(const a of B.act[1-pos]){const [ax,az]=lastW(a);if(a===sk){addW(a,tS,ax,az);addW(a,tH,X1-dir*.2,bz+rnd(-1,1))}else if(/^(DE|DT)/.test(a.role)){addW(a,tS,ax,az);addW(a,tH+.2,X0-dir*rnd(2,5),az+(bz-az)*.4)}else{addW(a,tS,ax,az);addW(a,tH,ax+dir*rnd(1,4),az)}}
     for(const r of ['WR1','WR2','WR3','TE','RB']){const a=R_(pos,r),[ax,az]=lastW(a);addW(a,tS,ax,az);addW(a,tH,ax+dir*rnd(4,10),az+rnd(-3,3))}
-    sk.down=tH+.1;sc.ball.push({t0:tS,hold:QB});
+    sk.down=tH+.1;sc.ball.push({t0:tS,hold:QB});if(sk.side!==pos)sc.hero={a:sk,t:tH,lab:k==='fum'?'STRIP SACK':'SACK'};
     if(k==='fum'){const rec=R_(1-pos,'DT1');sc.ball.push({t0:tH+.05,fly:[X1,bz,1,X1+dir*rnd(-3,3),bz+rnd(-3,3),0,.7],t1:tH+.6});addW(rec,tH+.7,X1+dir*rnd(-3,3),bz);rec.down=tH+.75;sc.ball.push({t0:tH+.75,hold:rec,h:.3})}
     sc.tRes=tH+.05;sc.dur=tH+1.1;ev(sc,tH,()=>{hit(1.3);SND.thud(1)});return sc}
   const passK=k==='pass'||k==='inc'||k==='int'||(k==='saf'&&/pass/.test(t))||(k==='td'&&false);
@@ -171,13 +171,13 @@ function build(e,prev){const g=B.g,k=e.k||'';
     sc.ball.push({t0:tT,t1:tC,fly:[X0-dir*6.4,bz,2,CX,cz,1.3,1.2+air*.16]});
     ev(sc,tT,()=>SND.whoosh());
     if(k==='pass'||k==='saf'){const yac=Math.abs(X1-CX);const tE=tC+Math.max(.35,yac*.085);addW(rec,tE,X1,clampZ(cz+rnd(-3,3)));sc.ball.push({t0:tC,hold:rec});
-      if(!isTD){const tk=byPid(deltaPid(e,'tk'))||R_(1-pos,'S1');addW(tk,tE,X1+dir*.6,posAt(rec,tE)[1]+.3);tk.down=tE+.05;rec.down=tE+.05;ev(sc,tE,()=>{hit(y>=15?1.1:.6);SND.thud(y>=15?1:.6)})}
+      if(!isTD){const tkP=byPid(deltaPid(e,'tk'));if(tkP)sc.hero={a:tkP,t:tC+Math.max(.35,Math.abs(X1-CX)*.085),lab:'TACKLE'};const tk=tkP||R_(1-pos,'S1');addW(tk,tE,X1+dir*.6,posAt(rec,tE)[1]+.3);tk.down=tE+.05;rec.down=tE+.05;ev(sc,tE,()=>{hit(y>=15?1.1:.6);SND.thud(y>=15?1:.6)})}
       else{rec.jump=tE+.1;for(const a of B.act[1-pos])addW(a,tE+.2,X1-dir*rnd(3,9),posAt(a,tC)[1]+rnd(-4,4))}
       pursue(1-pos,tC,tE,X1,cz,3,[byPid(deltaPid(e,'tk'))]);sc.tRes=tE;sc.dur=tE+.9}
-    else if(k==='inc'){sc.ball.push({t0:tC,t1:tC+.35,fly:[CX,cz,1.3,CX+dir*2.5,cz+rnd(-1.5,1.5),0,.2]});sc.ball.push({t0:tC+.35,at:[CX+dir*2.5,cz,0]});rec.down=tC+.08;sc.tRes=tC+.1;sc.dur=tC+1}
+    else if(k==='inc'){if(/broken up/.test(t)){let nb=null,nd=1e9;for(const a of B.act[1-pos]){const [x,z]=posAt(a,tC);const d=Math.hypot(x-CX,z-cz);if(d<nd){nd=d;nb=a}}if(nb)sc.hero={a:nb,t:tC,lab:'PASS BREAKUP'}}sc.ball.push({t0:tC,t1:tC+.35,fly:[CX,cz,1.3,CX+dir*2.5,cz+rnd(-1.5,1.5),0,.2]});sc.ball.push({t0:tC+.35,at:[CX+dir*2.5,cz,0]});rec.down=tC+.08;sc.tRes=tC+.1;sc.dur=tC+1}
     else if(k==='int'){const pk=byName(t.split('INTERCEPTED by')[1]||'',1-pos)||R_(1-pos,'S1');addW(pk,tC,CX,cz);const six=/for six/.test(t);const RX=six?(pos===0?104:-4):CX-dir*rnd(6,16);
       const tE=tC+Math.max(.6,Math.abs(RX-CX)*.085);addW(pk,tE,RX,clampZ(cz+rnd(-6,6)));sc.ball.push({t0:tC,hold:pk});rec.tr.push([tE,RX+dir*2,cz]);
-      for(const a of B.act[pos])if(a!==rec)addW(a,tE,RX+dir*rnd(1,6),posAt(a,tC)[1]*.5+cz*.5);if(!six)pk.down=tE+.05;else pk.jump=tE+.1;sc.tRes=tC+.05;sc.dur=tE+.8;ev(sc,tC,()=>hit(.7))}
+      for(const a of B.act[pos])if(a!==rec)addW(a,tE,RX+dir*rnd(1,6),posAt(a,tC)[1]*.5+cz*.5);if(!six)pk.down=tE+.05;else pk.jump=tE+.1;sc.hero={a:pk,t:tC,lab:'INTERCEPTION'};sc.tRes=tC+.05;sc.dur=tE+.8;ev(sc,tC,()=>hit(.7))}
     return sc}
   // run (incl. scramble, safety, fumble on a run)
   const car=scramble?QB:(byName(t,pos)||RB);const lane=rnd(-3,3);const tH=scramble?tS+1.2:tS+.38;
@@ -186,9 +186,9 @@ function build(e,prev){const g=B.g,k=e.k||'';
   blockUp(pos,X0,dir,tS,tS+.7,1.4);
   for(const r of ['WR1','WR2','WR3']){const a=R_(pos,r),[ax,az]=lastW(a);addW(a,tS,ax,az);addW(a,tE,ax+dir*rnd(4,10),az+(zE-az)*.3)}
   const tk=byPid(deltaPid(e,'tk'));
-  if(k==='fum'){const f=byName((t.split(' — ')[1]||''),1-pos)||R_(1-pos,'LB2');addW(f,tE,X1+dir*.5,zE);sc.ball.push({t0:0,at:[X0,bz,0]},{t0:tS,hold:QB},{t0:tH,hold:car},{t0:tE,t1:tE+.5,fly:[X1,zE,1,X1+dir*rnd(1,3),zE+rnd(-2,2),0,.6]});const rc=R_(1-pos,'DT2');addW(rc,tE+.6,X1+dir*rnd(1,3),zE);rc.down=tE+.65;sc.ball.push({t0:tE+.65,hold:rc,h:.3});car.down=tE+.05;sc.ball.shift();ev(sc,tE,()=>{hit(1);SND.thud(1)})}
+  if(k==='fum'){const fN=byName((t.split(' — ')[1]||''),1-pos);const f=fN||R_(1-pos,'LB2');if(fN)sc.hero={a:fN,t:tE,lab:'FORCED FUMBLE'};addW(f,tE,X1+dir*.5,zE);sc.ball.push({t0:0,at:[X0,bz,0]},{t0:tS,hold:QB},{t0:tH,hold:car},{t0:tE,t1:tE+.5,fly:[X1,zE,1,X1+dir*rnd(1,3),zE+rnd(-2,2),0,.6]});const rc=R_(1-pos,'DT2');addW(rc,tE+.6,X1+dir*rnd(1,3),zE);rc.down=tE+.65;sc.ball.push({t0:tE+.65,hold:rc,h:.3});car.down=tE+.05;sc.ball.shift();ev(sc,tE,()=>{hit(1);SND.thud(1)})}
   else{sc.ball.push({t0:tH,hold:car});
-    if(!isTD){const tkA=tk||R_(1-pos,'LB2');addW(tkA,tE,X1+dir*.7,zE+rnd(-.4,.4));tkA.down=tE+.08;car.down=tE+.06;ev(sc,tE,()=>{const p=y<=0?1:y>=12?.9:.55;hit(p);SND.thud(p)})}else car.jump=tE+.1}
+    if(!isTD){const tkA=tk||R_(1-pos,'LB2');if(tk&&tk.side!==pos)sc.hero={a:tk,t:tE,lab:y<=0?'STOP':'TACKLE'};addW(tkA,tE,X1+dir*.7,zE+rnd(-.4,.4));tkA.down=tE+.08;car.down=tE+.06;ev(sc,tE,()=>{const p=y<=0?1:y>=12?.9:.55;hit(p);SND.thud(p)})}else car.jump=tE+.1}
   pursue(1-pos,tS,tE,X1+dir*(isTD?-6:0),zE,isTD?6:2.5,tk?[tk]:[byName((t.split(' — ')[1]||''),1-pos)].filter(Boolean));
   sc.tRes=tE;sc.dur=tE+.85;return sc}
 
@@ -346,12 +346,14 @@ function draw(dtR){resize();const c=B.cx,W=B.W,H=B.H;c.setTransform(B.dpr,0,0,B.
   // replay telestrator: the ball's path drawn on the turf
   if(B.rp&&csc){const pts=[];for(let t=Math.max(B.rp.from,(csc.tS||0));t<=st;t+=.06){const b=ballAt(csc,t);pts.push(C(b.x,.03,b.z))}
     if(pts.length>1){c.strokeStyle='#ffd23f';c.lineWidth=4;c.lineJoin='round';c.setLineDash([]);c.globalAlpha=.9;c.beginPath();let on=false;for(const v of pts){if(v[2]<NEAR){on=false;continue}const q=Sc(v);on?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);on=true}c.stroke();c.globalAlpha=1}}
+  const hero=csc&&csc.hero&&st>=csc.hero.t?csc.hero:null;
+  if(hero){const q=P(hero.a.x,0,hero.a.z),pu=1+.12*Math.sin(performance.now()/120),rr2=q[2]*1.15*pu;c.strokeStyle='#ffd23f';c.lineWidth=Math.max(2.5,q[2]*.2);c.beginPath();c.ellipse(q[0],q[1],rr2,rr2*.34,0,0,6.283);c.stroke()}
   // ball carrier: a team-coloured ring on the turf
   if(carrier){const q=P(carrier.x,0,carrier.z),rr=q[2]*1.05;c.strokeStyle=B.col[carrier.side];c.lineWidth=Math.max(2,q[2]*.18);c.beginPath();c.ellipse(q[0],q[1],rr,rr*.34,0,0,6.283);c.stroke();c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=Math.max(1,q[2]*.07);c.stroke()}
   for(const a of all)drawPlayer(a,st);
-  {const paused=LV&&LV.paused,place=[];if(B.sel&&performance.now()>B.sel.until)B.sel=null;if(B.sel)tag(B.sel.a,true,place);
-   if(carrier&&carrier.name&&!(B.sel&&B.sel.a===carrier))tag(carrier,false,place);
-   if(paused&&!B.rp)for(const a of [...all].reverse())if(a.name&&a!==carrier&&!(B.sel&&B.sel.a===a))tag(a,false,place)}
+  {const place=[];if(B.sel&&performance.now()>B.sel.until)B.sel=null;if(B.sel)tag(B.sel.a,true,place);
+   if(hero&&hero.a.name&&!(B.sel&&B.sel.a===hero.a))tag(hero.a,false,place,hero.lab);
+   if(carrier&&carrier.name&&carrier!==(hero&&hero.a)&&!(B.sel&&B.sel.a===carrier))tag(carrier,false,place)}
   // ball in the air: a short fading trail behind it
   if(bl&&!bl.held&&bl.h>.3&&csc){c.lineCap='round';for(let k=1;k<=6;k++){const b=ballAt(csc,st-k*.035),b2=ballAt(csc,st-(k-1)*.035);const p1=P(b.x,b.h+.15,b.z),p2=P(b2.x,b2.h+.15,b2.z);if(p1[3]<NEAR||p2[3]<NEAR)continue;c.strokeStyle=`rgba(255,255,255,${.5-k*.07})`;c.lineWidth=Math.max(1,p2[2]*.22*(1-k/8));c.beginPath();c.moveTo(p1[0],p1[1]);c.lineTo(p2[0],p2[1]);c.stroke()}}
   if(bl&&C(bl.x,bl.h,bl.z)[2]>NEAR)drawBall(bl);
@@ -381,15 +383,20 @@ function pickAt(ev){const r=B.cv.getBoundingClientRect(),mx=ev.clientX-r.left,my
 // name label above a player: number in team colour, name, position
 // name label: number chip in team colour + name (+ position when big). `place` lists rects already drawn so labels
 // never overlap; a label tries above the helmet, then below the feet, and is skipped if both spots are taken.
-function tag(a,big,place){const c=B.cx;const top=P(a.x,4.1,a.z),foot=P(a.x,-.35,a.z);if(top[3]<NEAR)return;const fs=big?13:10;c.font=`700 ${fs}px Inter,sans-serif`;
-  const last=a.name.split(' ').slice(1).join(' ')||a.name;const label=big?`${a.full||a.name}  ·  ${a.pos||''}`:last;
-  const nw=c.measureText(String(a.num)).width+8,tw=c.measureText(label).width+10,W=nw+tw,Hh=fs+8;
-  const spots=[[top[0]-W/2,top[1]-Hh],[foot[0]-W/2,foot[1]+2]];let x,y;
+// name label under a player: number chip in team colour + name (+ position when big); `pre` adds a gold chip
+// (SACK, TACKLE, INTERCEPTION…). `place` lists rects already drawn so labels never overlap.
+function tag(a,big,place,pre){const c=B.cx;const top=P(a.x,4.1,a.z),foot=P(a.x,-.35,a.z);if(top[3]<NEAR)return;const fs=big?13:11;c.font=`700 ${fs}px Inter,sans-serif`;
+  const label=big?`${a.full||a.name}  ·  ${a.pos||''}`:a.name;
+  c.font=`800 ${fs}px Inter,sans-serif`;const pw=pre?c.measureText(pre).width+10:0;c.font=`700 ${fs}px Inter,sans-serif`;
+  const nw=c.measureText(String(a.num)).width+8,tw=c.measureText(label).width+10,W=pw+nw+tw,Hh=fs+8;
+  const spots=[[foot[0]-W/2,foot[1]+3],[top[0]-W/2,top[1]-Hh],[foot[0]-W/2,foot[1]+Hh+6]];let x,y;
   for(const [sx,sy] of spots){const r=[sx-2,sy-2,W+4,Hh+4];if(sy<B.H*.17||sy+Hh>B.H-2)continue;if(!place||!place.some(q=>r[0]<q[0]+q[2]&&q[0]<r[0]+r[2]&&r[1]<q[1]+q[3]&&q[1]<r[1]+r[3])){x=sx;y=sy;if(place)place.push(r);break}}
-  if(x==null){if(!big)return;[x,y]=spots[0]}
-  c.fillStyle=B.col[a.side];c.beginPath();if(c.roundRect)c.roundRect(x,y,nw+4,Hh,[5,0,0,5]);else c.rect(x,y,nw+4,Hh);c.fill();
-  c.fillStyle='rgba(8,12,18,.86)';c.beginPath();if(c.roundRect)c.roundRect(x+nw,y,tw,Hh,[0,5,5,0]);else c.rect(x+nw,y,tw,Hh);c.fill();
-  c.textBaseline='middle';c.textAlign='center';c.fillStyle='#fff';c.fillText(String(a.num),x+nw/2+2,y+Hh/2);c.textAlign='left';c.fillText(label,x+nw+5,y+Hh/2)}
+  if(x==null){if(!big&&!pre)return;[x,y]=spots[0]}
+  x=Math.max(4,Math.min(B.W-W-4,x));
+  if(pre){c.fillStyle='#ffd23f';c.beginPath();if(c.roundRect)c.roundRect(x,y,pw+4,Hh,[5,0,0,5]);else c.rect(x,y,pw+4,Hh);c.fill();c.font=`800 ${fs}px Inter,sans-serif`;c.fillStyle='#111';c.textAlign='left';c.textBaseline='middle';c.fillText(pre,x+5,y+Hh/2);c.font=`700 ${fs}px Inter,sans-serif`}
+  const xn=x+pw;c.fillStyle=B.col[a.side];c.beginPath();if(c.roundRect)c.roundRect(xn,y,nw+4,Hh,pre?0:[5,0,0,5]);else c.rect(xn,y,nw+4,Hh);c.fill();
+  c.fillStyle='rgba(8,12,18,.88)';c.beginPath();if(c.roundRect)c.roundRect(xn+nw,y,tw,Hh,[0,5,5,0]);else c.rect(xn+nw,y,tw,Hh);c.fill();
+  c.textBaseline='middle';c.textAlign='center';c.fillStyle='#fff';c.fillText(String(a.num),xn+nw/2+2,y+Hh/2);c.textAlign='left';c.fillText(label,xn+nw+5,y+Hh/2)}
 // Cartoon player: big helmet, shoulder pads, swinging arms and legs, dark outline so every figure reads at a glance.
 function rr(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h)}
 function drawPlayer(a,st){const c=B.cx,u=B.uni[a.side],G=GEAR[a.pos]||GEAR.LB,L=looks(a);const ft=P(a.x,0,a.z),hd=P(a.x,2.9*G.h,a.z);const h=ft[1]-hd[1];const w0=Math.max(3.5,ft[2]*1.2),w=w0*G.w;if(ft[0]<-60||ft[0]>B.W+60||h<=2)return;

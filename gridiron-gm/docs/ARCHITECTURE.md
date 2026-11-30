@@ -184,7 +184,9 @@ tank, comeback (injury ≥ 6 weeks, in `heal`), cinderella, final rematch, farew
 - Who's who: `GEAR[pos]` sets build (linemen wide, receivers and DBs slim, kickers small) and gear (gloves, compression
   sleeves, hand tape, QB wristband, towels, neck rolls, facemask cage by position, one white kicking shoe). `looks()`
   gives each player a stable skin tone, visor and cleat colour from the player id. Tap a player for a name card
-  (`pickAt`); pausing labels everyone (`tag` places labels so they never overlap).
+  (`pickAt`). Only the ball carrier is labelled during play (under his feet). Scenes set `sc.hero` for the defender
+  the play-by-play credits (tackle from stat deltas, sack, interception, forced fumble, pass breakup); from the
+  moment of the result he gets a gold ring and a `TACKLE`/`SACK`/… tag. `tag` places labels so they never overlap.
 - Instant replay: `play()` snapshots actor tracks for every play scene (`B.lastPlay`). `replay(angle)` swaps the snapshot
   in, runs scene time from snap−0.45 s to result+0.7 s at ≤0.5× speed with a free camera (`setCam`: `ez`, `sky`,
   `tight`), letterbox and wipe, then `endReplay` restores the current scene. Triggers live in `replayFor()` (live.js):
